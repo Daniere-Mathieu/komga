@@ -7,6 +7,7 @@ import jakarta.validation.Valid
 import org.gotson.komga.application.tasks.HIGHEST_PRIORITY
 import org.gotson.komga.application.tasks.HIGH_PRIORITY
 import org.gotson.komga.application.tasks.TaskEmitter
+import org.gotson.komga.domain.model.BookEncryptionException
 import org.gotson.komga.domain.model.DirectoryNotFoundException
 import org.gotson.komga.domain.model.DuplicateNameException
 import org.gotson.komga.domain.model.Library
@@ -120,6 +121,7 @@ class LibraryController(
             hashKoreader = library.hashKoreader,
             analyzeDimensions = library.analyzeDimensions,
             oneshotsDirectory = library.oneshotsDirectory?.ifBlank { null },
+            encryptBooks = library.encryptBooks,
           ),
         ).toDto(includeRoot = principal.user.isAdmin)
     } catch (e: Exception) {
@@ -128,6 +130,7 @@ class LibraryController(
         is DirectoryNotFoundException,
         is DuplicateNameException,
         is PathContainedInPath,
+        is BookEncryptionException,
         ->
           throw ResponseStatusException(HttpStatus.BAD_REQUEST, e.message)
 
@@ -192,6 +195,7 @@ class LibraryController(
             hashKoreader = hashKoreader ?: existing.hashKoreader,
             analyzeDimensions = analyzeDimensions ?: existing.analyzeDimensions,
             oneshotsDirectory = if (isSet("oneshotsDirectory")) oneshotsDirectory?.ifBlank { null } else existing.oneshotsDirectory,
+            encryptBooks = encryptBooks ?: existing.encryptBooks,
           )
         }
       try {
@@ -202,6 +206,7 @@ class LibraryController(
           is DirectoryNotFoundException,
           is DuplicateNameException,
           is PathContainedInPath,
+          is BookEncryptionException,
           ->
             throw ResponseStatusException(HttpStatus.BAD_REQUEST, e.message)
 

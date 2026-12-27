@@ -30,6 +30,7 @@ class LibraryLifecycle(
   private val eventPublisher: ApplicationEventPublisher,
   private val transactionTemplate: TransactionTemplate,
   private val libraryScanScheduler: LibraryScanScheduler,
+  private val libraryEncryptionLifecycle: LibraryEncryptionLifecycle,
 ) {
   @Throws(
     FileNotFoundException::class,
@@ -42,6 +43,7 @@ class LibraryLifecycle(
 
     val existing = libraryRepository.findAll()
     checkLibraryValidity(library, existing)
+    if (library.encryptBooks) libraryEncryptionLifecycle.enable(library)
 
     libraryRepository.insert(library)
     taskEmitter.scanLibrary(library.id)
@@ -58,6 +60,7 @@ class LibraryLifecycle(
     val otherLibraries = libraries.filter { it.id != toUpdate.id }
     val current = libraries.first { it.id == toUpdate.id }
     checkLibraryValidity(toUpdate, otherLibraries)
+    if (toUpdate.encryptBooks && (!current.encryptBooks || current.root != toUpdate.root)) libraryEncryptionLifecycle.enable(toUpdate)
 
     libraryRepository.update(toUpdate)
 

@@ -33,6 +33,7 @@ data class LibraryDto(
   val hashKoreader: Boolean,
   val analyzeDimensions: Boolean,
   val oneshotsDirectory: String?,
+  val encryptBooks: Boolean,
   val unavailable: Boolean,
 )
 
@@ -67,5 +68,6 @@ fun Library.toDto(includeRoot: Boolean) =
     hashKoreader = hashKoreader,
     analyzeDimensions = analyzeDimensions,
     oneshotsDirectory = oneshotsDirectory,
+    encryptBooks = encryptBooks,
     unavailable = unavailableDate != null,
   )

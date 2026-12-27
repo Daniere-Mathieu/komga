@@ -35,6 +35,7 @@ import kotlin.io.path.name
 import kotlin.io.path.outputStream
 import kotlin.io.path.readBytes
 import kotlin.io.path.writeBytes
+import kotlin.io.path.writeText
 
 private const val PASSPHRASE = "a long enough passphrase"
 
@@ -53,7 +54,7 @@ class BookFileReaderTest {
   fun setup() {
     plainLibrary = root.resolve("plain").createDirectories()
     encryptedLibrary = root.resolve("encrypted").createDirectories()
-    encryptedLibrary.resolve(LibraryKey.KEY_FILE).writeBytes(key.wrap(PASSPHRASE))
+    encryptedLibrary.resolve(LibraryKey.KEY_FILE).writeText(key.wrap(PASSPHRASE))
   }
 
   /**

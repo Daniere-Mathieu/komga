@@ -13,7 +13,9 @@ import java.nio.file.Path
 import kotlin.io.path.fileSize
 import kotlin.io.path.outputStream
 import kotlin.io.path.readBytes
+import kotlin.io.path.readText
 import kotlin.io.path.writeBytes
+import kotlin.io.path.writeText
 import kotlin.random.Random
 
 class LibraryKeyTest {
@@ -71,21 +73,18 @@ class LibraryKeyTest {
   @Test
   fun `given key file when reading it then the right passphrase is needed`() {
     val book = encrypt("content".toByteArray())
-    val keyFile = root.resolve(LibraryKey.KEY_FILE).apply { writeBytes(key.wrap("the passphrase")) }
+    val keyFile = root.resolve(LibraryKey.KEY_FILE).apply { writeText(key.wrap("the passphrase")) }
 
-    assertThat(LibraryKey.readId(keyFile)).isEqualTo(key.id)
-    assertThat(LibraryKey.unwrap(keyFile, "another passphrase")).isNull()
-    val unwrapped = LibraryKey.unwrap(keyFile, "the passphrase")!!
+    assertThat(LibraryKey.readId(keyFile.readText(), "test")).isEqualTo(key.id)
+    assertThat(LibraryKey.unwrap(keyFile.readText(), "another passphrase", "test")).isNull()
+    val unwrapped = LibraryKey.unwrap(keyFile.readText(), "the passphrase", "test")!!
     assertThat(unwrapped.open(book).use { Channels.newInputStream(it).readBytes() }.decodeToString()).isEqualTo("content")
   }
 
   @Test
   fun `given invalid key file when reading it then exception is thrown`() {
-    val keyFile = root.resolve(LibraryKey.KEY_FILE)
-
-    listOf("", "{}", "not json", key.wrap("the passphrase").decodeToString().replace("\"version\" : 1", "\"version\" : 2")).forEach {
-      keyFile.writeBytes(it.toByteArray())
-      assertThatThrownBy { LibraryKey.unwrap(keyFile, "the passphrase") }.isInstanceOf(BookEncryptionException::class.java)
+    listOf("", "{}", "not json", key.wrap("the passphrase").replace("\"version\" : 1", "\"version\" : 2")).forEach {
+      assertThatThrownBy { LibraryKey.unwrap(it, "the passphrase", "test") }.isInstanceOf(BookEncryptionException::class.java)
     }
   }
 }

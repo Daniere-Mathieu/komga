@@ -44,3 +44,5 @@
 | ERR_1038     | Error while getting EPUB divina pages                   |
 | ERR_1039     | Error while getting EPUB positions                      |
 | ERR_1040     | Book is encrypted and cannot be decrypted               |
+| ERR_1041     | Book cannot be encrypted                                |
+| ERR_1042     | Cannot import encrypted book to an unencrypted library  |

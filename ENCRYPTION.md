@@ -1,6 +1,6 @@
 # Encryption at rest
 
-Komga can encrypt the data it stores in its configuration directory. This is disabled by default.
+Komga can encrypt the data it stores in its configuration directory, and your books. This is disabled by default.
 
 ## What is encrypted
 
@@ -8,7 +8,8 @@ Komga can encrypt the data it stores in its configuration directory. This is dis
 |-----------------------------------------------------------------------------------------------------|-----------|----------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Main database (users, API keys, metadata, read progress, thumbnails), tasks and sessions databases  | Yes       | [SQLCipher 4](https://www.zetetic.net/sqlcipher/design/) format: AES-256 and HMAC-SHA512. Includes the `-wal` files.                                     |
 | Search index                                                                                        | Yes       | AES-256-GCM. File names and sizes are visible.                                                                                                           |
-| **Your books, and their sidecars**                                                                  | **No**    | Use an encrypted filesystem. See [Encrypted books](#encrypted-books).                                                                                    |
+| Your books                                                                                          | Optional  | Only when Komga writes them. See [Encrypted books](#encrypted-books).                                                                                    |
+| Sidecars of your books (local artwork, `series.json`…)                                              | No        | Use an encrypted filesystem.                                                                                                                             |
 | Log files                                                                                           | No        | They contain file paths and user emails. Set `logging.file.name` to a path on an encrypted filesystem.                                                   |
 | Temporary files                                                                                     | No        | Uploads and Kobo conversions are written to the temporary directory. Use `-Djava.io.tmpdir` to set it to a `tmpfs`, or to an encrypted filesystem.        |
 | `application.yml` and custom fonts                                                                  | No        | `application.yml` may contain OAuth2 client secrets.                                                                                                     |
@@ -58,7 +59,7 @@ Set the new key, and set the old one with `komga.encryption.previous-key` (`KOMG
 
 ## Disabling encryption
 
-Set only the previous key, without any `key` or `key-file`. Databases are decrypted during startup, the previous key can be removed afterwards. This is also required before going back to a version of Komga that does not support encryption.
+Set only the previous key, without any `key` or `key-file`. Databases are decrypted during startup, the previous key can be removed afterwards, unless you have [encrypted books](#encrypted-books), which stay encrypted. This is also required before going back to a version of Komga that does not support encryption.
 
 ## Opening an encrypted database
 
@@ -71,12 +72,37 @@ SELECT * FROM LIBRARY;
 
 ## Encrypted books
 
-Komga does not encrypt books yet. This version can only read and recover books that are already encrypted, in preparation for a future version.
+Books can be encrypted when Komga writes them. This is disabled by default, and can be enabled for each library once an encryption key is configured. There is no setting in the web interface yet, use the API with an administrator account:
 
-- Each book is encrypted with AES-256-GCM, using a random key specific to the library. File names, dates and approximate sizes stay visible.
-- The library key is stored in the file `.komga-encryption` at the root of the library, encrypted with your encryption key. **Both are needed to read the books**, so include this file in your backups.
+```bash
+curl -u 'admin@example.org' -X PATCH -H 'Content-Type: application/json' -d '{"encryptBooks": true}' https://komga.example.org/api/v1/libraries/LIBRARY_ID
+```
+
+### What is encrypted
+
+| Book files                                                      | Encrypted                                                               |
+|-----------------------------------------------------------------|-------------------------------------------------------------------------|
+| Imported with Komga                                             | Yes                                                                     |
+| Converted to CBZ, or with duplicate pages removed               | Yes                                                                     |
+| Already in the library when encryption is enabled               | **No**, unless Komga converts them to CBZ or removes pages from them    |
+| Copied to the library folder by you, or by another program      | **No**, unless Komga converts them to CBZ or removes pages from them    |
+| Sidecars (local artwork, `series.json`…)                        | No                                                                      |
+
+- File names, dates and approximate sizes stay visible.
+- Other programs cannot open encrypted books. Books downloaded from Komga are not encrypted.
+- When importing with hardlinks, an encrypted copy is created instead. With hardlinks or copies, the original file is still there, and is not encrypted. With moves, the original is deleted once the encrypted book has been verified, but its content may still be recoverable from the disk.
+- Encrypted books cannot be converted to KEPUB for Kobo devices, they are sent as EPUB.
 - Books are decrypted in memory, the decrypted content is never written to disk by Komga.
-- Conversion to CBZ, removal of duplicate pages, and conversion to KEPUB are skipped for encrypted books.
+- When encryption is disabled for a library, encrypted books stay encrypted and can still be read, but newly imported books are not encrypted.
+
+### Library keys
+
+Each library has its own random key, used to encrypt books with AES-256-GCM. The library key is itself protected by your encryption key, and is stored in the file `.komga-encryption` at the root of the library, and in the database.
+
+- **You need your encryption key, and either `.komga-encryption` or the database, to read the books.** Include `.komga-encryption` in your backups.
+- If `.komga-encryption` is deleted, Komga writes it again during the next scan or restart.
+- When [changing the key](#changing-the-key), only `.komga-encryption` is updated, not the books. Libraries that are not accessible at that time are updated during the next scan. Older copies of `.komga-encryption`, for example in your backups, still need the old encryption key.
+- **Disabling encryption does not decrypt books.** Keep your encryption key as long as you have encrypted books, and use the command below to decrypt them.
 
 ### Recovering books
 

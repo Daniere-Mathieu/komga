@@ -1,5 +1,6 @@
 package org.gotson.komga.interfaces.api.rest
 
+import org.assertj.core.api.Assertions.assertThat
 import org.gotson.komga.domain.model.makeLibrary
 import org.gotson.komga.domain.persistence.LibraryRepository
 import org.hamcrest.Matchers
@@ -20,6 +21,7 @@ import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.patch
 import org.springframework.test.web.servlet.post
 import java.nio.file.Path
+import kotlin.io.path.listDirectoryEntries
 
 @SpringBootTest
 @AutoConfigureMockMvc(printOnlyOnFailure = false)
@@ -197,6 +199,27 @@ class LibraryControllerTest(
           jsonPath("$.scanDirectoryExclusions.length()") { value(1) }
           jsonPath("$.scanDirectoryExclusions") { hasItems("updated") }
         }
+    }
+  }
+
+  @Nested
+  inner class Encryption {
+    @Test
+    @WithMockCustomUser(roles = ["ADMIN"])
+    fun `given no encryption key when enabling encryption then return bad request and library is not changed`(
+      @TempDir root: Path,
+    ) {
+      val existing = makeLibrary("encrypted", url = root.toUri().toURL(), id = "2")
+      libraryRepository.insert(existing)
+
+      mockMvc
+        .patch("$route/${existing.id}") {
+          contentType = MediaType.APPLICATION_JSON
+          content = """{"encryptBooks": true}"""
+        }.andExpect { status { isBadRequest() } }
+
+      assertThat(libraryRepository.findById(existing.id).encryptBooks).isFalse
+      assertThat(root.listDirectoryEntries()).isEmpty()
     }
   }
 }

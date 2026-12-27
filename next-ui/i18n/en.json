@@ -2099,6 +2099,14 @@
     "defaultMessage": "Book is encrypted and cannot be decrypted",
     "description": "Error code: ERR_1040"
   },
+  "app.error.ERR_1041": {
+    "defaultMessage": "Book cannot be encrypted",
+    "description": "Error code: ERR_1041"
+  },
+  "app.error.ERR_1042": {
+    "defaultMessage": "Cannot import encrypted book to an unencrypted library",
+    "description": "Error code: ERR_1042"
+  },
   "app.user-create-dialog.all_libraries": {
     "defaultMessage": "All libraries",
     "description": "User creation/edit dialog: Shared Libraries field, value shown when user has access to all libraries"

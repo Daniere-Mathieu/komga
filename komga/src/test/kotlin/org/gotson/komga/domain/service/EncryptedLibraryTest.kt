@@ -1,0 +1,242 @@
+package org.gotson.komga.domain.service
+
+import com.ninjasquad.springmockk.MockkBean
+import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
+import org.gotson.komga.application.tasks.TaskEmitter
+import org.gotson.komga.domain.model.Book
+import org.gotson.komga.domain.model.BookEncryptionException
+import org.gotson.komga.domain.model.BookPageNumbered
+import org.gotson.komga.domain.model.CodedException
+import org.gotson.komga.domain.model.CopyMode
+import org.gotson.komga.domain.model.Library
+import org.gotson.komga.domain.model.Media
+import org.gotson.komga.domain.model.Series
+import org.gotson.komga.domain.model.makeLibrary
+import org.gotson.komga.domain.model.makeSeries
+import org.gotson.komga.domain.persistence.BookRepository
+import org.gotson.komga.domain.persistence.LibraryKeyRepository
+import org.gotson.komga.domain.persistence.LibraryRepository
+import org.gotson.komga.domain.persistence.MediaRepository
+import org.gotson.komga.infrastructure.encryption.LibraryKey
+import org.gotson.komga.infrastructure.mediacontainer.BookFileReader
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.EnumSource
+import org.junit.jupiter.params.provider.ValueSource
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.core.io.ClassPathResource
+import java.nio.file.Path
+import java.nio.file.attribute.FileTime
+import kotlin.io.path.copyTo
+import kotlin.io.path.createDirectories
+import kotlin.io.path.createDirectory
+import kotlin.io.path.exists
+import kotlin.io.path.fileSize
+import kotlin.io.path.getLastModifiedTime
+import kotlin.io.path.listDirectoryEntries
+import kotlin.io.path.name
+import kotlin.io.path.outputStream
+import kotlin.io.path.readBytes
+import kotlin.io.path.setLastModifiedTime
+import kotlin.io.path.writeBytes
+import kotlin.io.path.writeText
+
+@SpringBootTest(properties = ["komga.encryption.key=a long enough passphrase"])
+class EncryptedLibraryTest(
+  @Autowired private val bookImporter: BookImporter,
+  @Autowired private val bookConverter: BookConverter,
+  @Autowired private val bookPageEditor: BookPageEditor,
+  @Autowired private val bookLifecycle: BookLifecycle,
+  @Autowired private val libraryLifecycle: LibraryLifecycle,
+  @Autowired private val seriesLifecycle: SeriesLifecycle,
+  @Autowired private val bookRepository: BookRepository,
+  @Autowired private val mediaRepository: MediaRepository,
+  @Autowired private val libraryRepository: LibraryRepository,
+  @Autowired private val libraryKeyRepository: LibraryKeyRepository,
+  @Autowired private val bookFileReader: BookFileReader,
+) {
+  @MockkBean(relaxed = true)
+  private lateinit var taskEmitter: TaskEmitter
+
+  @TempDir
+  private lateinit var root: Path
+
+  private lateinit var library: Library
+  private lateinit var series: Series
+  private lateinit var seriesDir: Path
+  private lateinit var sourceDir: Path
+
+  @BeforeEach
+  fun setup() {
+    sourceDir = root.resolve("downloads").createDirectory()
+    seriesDir = root.resolve("library/series").createDirectories()
+    library =
+      libraryLifecycle.addLibrary(
+        makeLibrary(url = seriesDir.parent.toUri().toURL()).copy(encryptBooks = true, convertToCbz = true, hashPages = true),
+      )
+    series = seriesLifecycle.createSeries(makeSeries("series", library.id, seriesDir.toUri().toURL()))
+  }
+
+  @AfterEach
+  fun teardown() {
+    libraryRepository.findAll().forEach { libraryLifecycle.deleteLibrary(it) }
+  }
+
+  private fun source(
+    resource: String,
+    name: String = resource.substringAfterLast("/"),
+  ): Path = ClassPathResource(resource).file.toPath().copyTo(sourceDir.resolve(name), true)
+
+  private fun readContent(path: Path): ByteArray = bookFileReader.openStream(path).use { it.readBytes() }
+
+  private fun assertEncrypted(path: Path) {
+    assertThat(LibraryKey.readIdFromBook(path)).isEqualTo(libraryKeyRepository.findLastByLibraryIdOrNull(library.id)!!.id)
+  }
+
+  private fun importAndAnalyze(source: Path): Book {
+    val imported = bookImporter.importBook(source, series, CopyMode.COPY)
+    bookLifecycle.analyzeAndPersist(imported)
+    return bookRepository.findByIdOrNull(imported.id)!!
+  }
+
+  @Test
+  fun `given library when encryption is enabled then it is persisted along with the key`() {
+    assertThat(library.encryptBooks).isTrue
+    assertThat(library.path.resolve(LibraryKey.KEY_FILE)).hasContent(libraryKeyRepository.findLastByLibraryIdOrNull(library.id)!!.content)
+  }
+
+  @ParameterizedTest
+  @EnumSource(CopyMode::class)
+  fun `given encrypted library when importing then only the book in the library is encrypted`(copyMode: CopyMode) {
+    val source = source("archives/zip.zip", "book.cbz")
+    val sidecar = sourceDir.resolve("book.jpg").apply { writeText("artwork") }
+    source.setLastModifiedTime(FileTime.fromMillis(1_000_000))
+    val content = source.readBytes()
+
+    val imported = bookImporter.importBook(source, series, copyMode)
+
+    assertThat(imported.path).isEqualTo(seriesDir.resolve("book.cbz"))
+    assertEncrypted(imported.path)
+    assertThat(readContent(imported.path)).isEqualTo(content)
+    assertThat(imported.fileSize).isEqualTo(content.size.toLong()).isNotEqualTo(imported.path.fileSize())
+    assertThat(seriesDir.listDirectoryEntries().map { it.name }).containsExactlyInAnyOrder("book.cbz", "book.jpg")
+    if (copyMode == CopyMode.MOVE) {
+      assertThat(source.exists()).isFalse
+      assertThat(sidecar.exists()).isFalse
+      assertThat(imported.path.getLastModifiedTime().toMillis()).isEqualTo(1_000_000)
+    } else {
+      assertThat(source.readBytes()).isEqualTo(content)
+    }
+  }
+
+  @Test
+  fun `given existing book when it is replaced then the new one is encrypted`() {
+    val existing = importAndAnalyze(source("archives/zip.zip", "book.cbz"))
+    val source = source("archives/zip-bzip2.zip", "book.cbz")
+
+    val imported = bookImporter.importBook(source, series, CopyMode.COPY, upgradeBookId = existing.id)
+
+    assertEncrypted(imported.path)
+    assertThat(readContent(imported.path)).isEqualTo(source.readBytes())
+    assertThat(bookRepository.findByIdOrNull(existing.id)).isNull()
+  }
+
+  @Test
+  fun `given library key is not usable when replacing a book then nothing is changed`() {
+    val existing = importAndAnalyze(source("archives/zip.zip", "book.cbz"))
+    val content = existing.path.readBytes()
+    library.path.resolve(LibraryKey.KEY_FILE).writeText("corrupted")
+    val source = source("archives/zip-bzip2.zip", "book.cbz")
+
+    assertThatThrownBy { bookImporter.importBook(source, series, CopyMode.MOVE, upgradeBookId = existing.id) }.isInstanceOf(BookEncryptionException::class.java)
+
+    assertThat(source.exists()).isTrue
+    assertThat(seriesDir.listDirectoryEntries()).containsExactly(existing.path)
+    assertThat(existing.path.readBytes()).isEqualTo(content)
+  }
+
+  @Test
+  fun `given book encrypted with the key of another library when importing then it is encrypted with the key of this library`() {
+    val otherKey = LibraryKey.generate()
+    sourceDir.resolve(LibraryKey.KEY_FILE).writeText(otherKey.wrap("a long enough passphrase"))
+    val source = sourceDir.resolve("book.cbz")
+    val content = ClassPathResource("archives/zip.zip").file.readBytes()
+    otherKey.encrypt(source.outputStream()).use { it.write(content) }
+
+    val imported = bookImporter.importBook(source, series, CopyMode.COPY)
+
+    assertEncrypted(imported.path)
+    assertThat(readContent(imported.path)).isEqualTo(content)
+
+    // it cannot be imported to a library that is not encrypted
+    libraryLifecycle.updateLibrary(library.copy(encryptBooks = false))
+    assertThatThrownBy { bookImporter.importBook(source, series, CopyMode.COPY, destinationName = "other") }
+      .isInstanceOfSatisfying(CodedException::class.java) { assertThat(it.code).isEqualTo("ERR_1042") }
+  }
+
+  @ParameterizedTest
+  @ValueSource(booleans = [true, false])
+  fun `given encrypted book when converting and removing pages then it stays encrypted, even if encryption was disabled since`(encryptBooks: Boolean) {
+    val book = importAndAnalyze(source("archives/rar4.rar", "book.cbr"))
+    val pages = (1..3).map { bookLifecycle.getBookPage(book, it).bytes.toList() }
+    libraryLifecycle.updateLibrary(library.copy(encryptBooks = encryptBooks))
+
+    bookConverter.convertToCbz(book)
+
+    val converted = bookRepository.findByIdOrNull(book.id)!!
+    assertThat(seriesDir.listDirectoryEntries().map { it.name }).containsExactly("book.cbz")
+    assertEncrypted(converted.path)
+    assertThat(mediaRepository.findById(book.id).status).isEqualTo(Media.Status.READY)
+    assertThat((1..3).map { bookLifecycle.getBookPage(converted, it).bytes.toList() }).isEqualTo(pages)
+
+    bookLifecycle.hashPagesAndPersist(converted)
+    val toDelete = mediaRepository.findById(book.id).pages[1]
+    bookPageEditor.removeHashedPages(converted, listOf(BookPageNumbered(toDelete.fileName, toDelete.mediaType, fileHash = toDelete.fileHash, pageNumber = 2)))
+
+    val edited = bookRepository.findByIdOrNull(book.id)!!
+    assertThat(seriesDir.listDirectoryEntries().map { it.name }).containsExactly("book.cbz")
+    assertEncrypted(edited.path)
+    assertThat(mediaRepository.findById(book.id).pages.map { it.fileName }).containsExactly("komga-1.png", "komga-3.png")
+    assertThat((1..2).map { bookLifecycle.getBookPage(edited, it).bytes.toList() }).isEqualTo(listOf(pages[0], pages[2]))
+  }
+
+  @Test
+  fun `given book that is not encrypted in an encrypted library when converting then converted book is encrypted`() {
+    libraryLifecycle.updateLibrary(library.copy(encryptBooks = false))
+    val book = importAndAnalyze(source("archives/rar4.rar", "book.cbr"))
+    assertThat(bookFileReader.isEncrypted(book.path)).isFalse
+    libraryLifecycle.updateLibrary(library)
+
+    bookConverter.convertToCbz(book)
+
+    assertEncrypted(seriesDir.resolve("book.cbz"))
+    assertThat(book.path.exists()).isFalse
+  }
+
+  @Test
+  fun `given library is deleted when adding it again then encrypted books can still be read`() {
+    val book = importAndAnalyze(source("archives/zip.zip", "book.cbz"))
+    val keyId = LibraryKey.readIdFromBook(book.path)
+    libraryLifecycle.deleteLibrary(library)
+
+    val added = libraryLifecycle.addLibrary(makeLibrary(url = seriesDir.parent.toUri().toURL()).copy(encryptBooks = true))
+
+    assertThat(libraryKeyRepository.findLastByLibraryIdOrNull(added.id)!!.id).isEqualTo(keyId)
+  }
+
+  @Test
+  fun `given library that is not encrypted when importing then book is not encrypted`() {
+    libraryLifecycle.updateLibrary(library.copy(encryptBooks = false))
+    val source = source("archives/zip.zip", "book.cbz")
+    val copy = root.resolve("copy").apply { writeBytes(source.readBytes()) }
+
+    val imported = bookImporter.importBook(source, series, CopyMode.MOVE)
+
+    assertThat(imported.path.readBytes()).isEqualTo(copy.readBytes())
+  }
+}

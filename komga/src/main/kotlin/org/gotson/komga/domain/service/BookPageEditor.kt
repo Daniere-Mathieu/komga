@@ -21,7 +21,7 @@ import org.gotson.komga.domain.persistence.HistoricalEventRepository
 import org.gotson.komga.domain.persistence.LibraryRepository
 import org.gotson.komga.domain.persistence.MediaRepository
 import org.gotson.komga.domain.persistence.PageHashRepository
-import org.gotson.komga.infrastructure.mediacontainer.BookFileReader
+import org.gotson.komga.infrastructure.mediacontainer.BookFileWriter
 import org.gotson.komga.language.notEquals
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
@@ -31,7 +31,6 @@ import java.io.FileNotFoundException
 import java.util.zip.Deflater
 import kotlin.io.path.deleteIfExists
 import kotlin.io.path.moveTo
-import kotlin.io.path.outputStream
 
 private val logger = KotlinLogging.logger {}
 private const val TEMP_PREFIX = "komga_page_removal_"
@@ -41,7 +40,8 @@ private const val TEMP_SUFFIX = ".tmp"
 class BookPageEditor(
   private val bookAnalyzer: BookAnalyzer,
   private val fileSystemScanner: FileSystemScanner,
-  private val bookFileReader: BookFileReader,
+  private val bookFileWriter: BookFileWriter,
+  private val libraryEncryptionLifecycle: LibraryEncryptionLifecycle,
   private val bookRepository: BookRepository,
   private val mediaRepository: MediaRepository,
   private val libraryRepository: LibraryRepository,
@@ -61,12 +61,6 @@ class BookPageEditor(
     // perform various checks
     if (failedPageRemoval.contains(book.id)) {
       logger.info { "Book page removal already failed before, skipping" }
-      return null
-    }
-
-    // the new file would not be encrypted
-    if (bookFileReader.isEncrypted(book.path)) {
-      logger.info { "Removing pages from encrypted books is not supported, skipping: ${book.path}" }
       return null
     }
 
@@ -105,9 +99,11 @@ class BookPageEditor(
     logger.debug { "Pages to delete: $pagesToDelete" }
     logger.debug { "Pages to keep: $pagesToKeep" }
 
+    val library = libraryRepository.findById(book.libraryId)
+    val libraryKey = libraryEncryptionLifecycle.getKeyForWriting(library, book.path)
     val tempFile = File.createTempFile(TEMP_PREFIX, TEMP_SUFFIX, book.path.parent.toFile()).toPath()
     logger.info { "Creating new file: $tempFile" }
-    ZipArchiveOutputStream(tempFile.outputStream()).use { zipStream ->
+    ZipArchiveOutputStream(bookFileWriter.openStream(tempFile, libraryKey)).use { zipStream ->
       zipStream.setMethod(ZipArchiveOutputStream.DEFLATED)
       zipStream.setLevel(Deflater.NO_COMPRESSION)
 
@@ -132,7 +128,7 @@ class BookPageEditor(
         )
         ?: throw IllegalStateException("Newly created book could not be scanned: $tempFile")
 
-    val createdMedia = bookAnalyzer.analyze(createdBook, libraryRepository.findById(book.libraryId).analyzeDimensions)
+    val createdMedia = bookAnalyzer.analyze(createdBook, library.analyzeDimensions)
 
     try {
       when {

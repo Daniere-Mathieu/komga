@@ -44,7 +44,7 @@ class DecryptBooksCommandTest {
       book.setLastModifiedTime(FileTime.fromMillis(1_000_000))
     }
     library.resolve("series 1/cover.jpg").writeText("cover")
-    keyFile = library.resolve(LibraryKey.KEY_FILE).apply { writeBytes(key.wrap(PASSPHRASE)) }
+    keyFile = library.resolve(LibraryKey.KEY_FILE).apply { writeText(key.wrap(PASSPHRASE)) }
   }
 
   private fun run(vararg args: Any) = command.run(args.map { it.toString() })

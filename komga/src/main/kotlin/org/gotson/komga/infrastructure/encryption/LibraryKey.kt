@@ -16,7 +16,6 @@ import java.util.HexFormat
 import javax.crypto.Cipher
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
-import kotlin.io.path.readBytes
 
 /**
  * The random key used to encrypt the books of a library.
@@ -62,11 +61,11 @@ class LibraryKey private constructor(
   /**
    * Returns the content of the [KEY_FILE] for this key, encrypted with the [passphrase].
    */
-  fun wrap(passphrase: String): ByteArray {
+  fun wrap(passphrase: String): String {
     val salt = randomBytes(32)
     val nonce = randomBytes(NONCE_SIZE)
     val encryptedKey = cipher(Cipher.ENCRYPT_MODE, passphrase, salt, KeyDerivation.ITERATIONS, nonce, id).doFinal(key)
-    return mapper.writerWithDefaultPrettyPrinter().writeValueAsBytes(WrappedKey(VERSION.toInt(), id, KeyDerivation.ALGORITHM, KeyDerivation.ITERATIONS, salt, nonce, encryptedKey))
+    return mapper.writerWithDefaultPrettyPrinter().writeValueAsString(WrappedKey(VERSION.toInt(), id, KeyDerivation.ALGORITHM, KeyDerivation.ITERATIONS, salt, nonce, encryptedKey))
   }
 
   private class WrappedKey(
@@ -100,20 +99,24 @@ class LibraryKey private constructor(
     fun generate() = LibraryKey(HexFormat.of().formatHex(randomBytes(KEY_ID_SIZE)), randomBytes(KEY_SIZE))
 
     /**
-     * Reads the identifier of the key from a [keyFile]
+     * Reads the identifier of the key from the [content] of a key file
      */
-    fun readId(keyFile: Path): String = readWrappedKey(keyFile).keyId
+    fun readId(
+      content: String,
+      origin: String,
+    ): String = readWrappedKey(content, origin).keyId
 
     /**
-     * Reads the key from a [keyFile]
+     * Reads the key from the [content] of a key file
      *
      * @return the key, or null if the [passphrase] is wrong
      */
     fun unwrap(
-      keyFile: Path,
+      content: String,
       passphrase: String,
+      origin: String,
     ): LibraryKey? =
-      with(readWrappedKey(keyFile)) {
+      with(readWrappedKey(content, origin)) {
         try {
           LibraryKey(keyId, cipher(Cipher.DECRYPT_MODE, passphrase, salt, iterations, nonce, keyId).doFinal(encryptedKey))
         } catch (_: GeneralSecurityException) {
@@ -141,15 +144,18 @@ class LibraryKey private constructor(
       return (encryptedSize - HEADER_SIZE - STREAM_HEADER_SIZE - segments * TAG_SIZE).coerceAtLeast(0)
     }
 
-    private fun readWrappedKey(keyFile: Path): WrappedKey {
+    private fun readWrappedKey(
+      content: String,
+      origin: String,
+    ): WrappedKey {
       val wrappedKey =
         try {
-          mapper.readValue<WrappedKey>(keyFile.readBytes())
+          mapper.readValue<WrappedKey>(content)
         } catch (e: IOException) {
-          throw BookEncryptionException("Could not read library key: $keyFile (${e.javaClass.simpleName})")
+          throw BookEncryptionException("Could not read library key: $origin (${e.javaClass.simpleName})")
         }
       if (wrappedKey.version != VERSION.toInt() || wrappedKey.kdf != KeyDerivation.ALGORITHM || wrappedKey.iterations !in 1..MAX_ITERATIONS || wrappedKey.salt.isEmpty())
-        throw BookEncryptionException("Library key format is not supported: $keyFile")
+        throw BookEncryptionException("Library key format is not supported: $origin")
       return wrappedKey
     }
 

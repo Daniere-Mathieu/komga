@@ -181,4 +181,14 @@ export const errorCodeMessages: Record<string, MessageDescriptor> = {
     defaultMessage: 'Book is encrypted and cannot be decrypted',
     id: 'app.error.ERR_1040',
   }),
+  ERR_1041: defineMessage({
+    description: 'Error code: ERR_1041',
+    defaultMessage: 'Book cannot be encrypted',
+    id: 'app.error.ERR_1041',
+  }),
+  ERR_1042: defineMessage({
+    description: 'Error code: ERR_1042',
+    defaultMessage: 'Cannot import encrypted book to an unencrypted library',
+    id: 'app.error.ERR_1042',
+  }),
 }
