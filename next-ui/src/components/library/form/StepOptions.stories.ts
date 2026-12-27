@@ -30,6 +30,38 @@ export const Default: Story = {
     modelValue: {
       analyzeDimensions: false,
       convertToCbz: false,
+      encryptBooks: false,
+      hashFiles: false,
+      hashKoreader: false,
+      hashPages: false,
+      repairExtensions: false,
+      seriesCover: 'FIRST',
+    },
+  },
+}
+
+export const EnablingEncryption: Story = {
+  args: {
+    modelValue: {
+      analyzeDimensions: false,
+      convertToCbz: false,
+      encryptBooks: true,
+      hashFiles: false,
+      hashKoreader: false,
+      hashPages: false,
+      repairExtensions: false,
+      seriesCover: 'FIRST',
+    },
+  },
+}
+
+export const DisablingEncryption: Story = {
+  args: {
+    wasEncrypted: true,
+    modelValue: {
+      analyzeDimensions: false,
+      convertToCbz: false,
+      encryptBooks: false,
       hashFiles: false,
       hashKoreader: false,
       hashPages: false,

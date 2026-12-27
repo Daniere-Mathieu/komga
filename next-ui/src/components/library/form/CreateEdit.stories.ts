@@ -38,6 +38,7 @@ export const Edit: Story = {
       analyzeDimensions: false,
       convertToCbz: false,
       emptyTrashAfterScan: false,
+      encryptBooks: false,
       hashFiles: false,
       hashKoreader: false,
       hashPages: false,

@@ -1,6 +1,8 @@
 package org.gotson.komga.domain.service
 
 import com.ninjasquad.springmockk.MockkBean
+import io.mockk.clearMocks
+import io.mockk.verify
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.gotson.komga.application.tasks.TaskEmitter
@@ -12,14 +14,18 @@ import org.gotson.komga.domain.model.CopyMode
 import org.gotson.komga.domain.model.Library
 import org.gotson.komga.domain.model.Media
 import org.gotson.komga.domain.model.Series
+import org.gotson.komga.domain.model.ThumbnailBook
 import org.gotson.komga.domain.model.makeLibrary
 import org.gotson.komga.domain.model.makeSeries
 import org.gotson.komga.domain.persistence.BookRepository
 import org.gotson.komga.domain.persistence.LibraryKeyRepository
 import org.gotson.komga.domain.persistence.LibraryRepository
 import org.gotson.komga.domain.persistence.MediaRepository
+import org.gotson.komga.domain.persistence.SeriesRepository
+import org.gotson.komga.domain.persistence.SidecarRepository
 import org.gotson.komga.infrastructure.encryption.LibraryKey
 import org.gotson.komga.infrastructure.mediacontainer.BookFileReader
+import org.gotson.komga.infrastructure.metadata.mylar.MylarSeriesProvider
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -53,6 +59,8 @@ import kotlin.io.path.setPosixFilePermissions
 import kotlin.io.path.writeBytes
 import kotlin.io.path.writeText
 
+private const val SERIES_JSON = """{"metadata": {"type": "comicSeries", "publisher": "DC", "imprint": null, "name": "Sandman", "comicid": 12345, "year": 1990, "description_text": "Summary", "description_formatted": null, "volume": null, "booktype": "Print", "age_rating": null, "comic_image": "unused", "total_issues": 2, "publication_run": "unused", "status": "Ended"}}"""
+
 @SpringBootTest(properties = ["komga.encryption.key=a long enough passphrase"])
 class EncryptedLibraryTest(
   @Autowired private val bookImporter: BookImporter,
@@ -68,6 +76,10 @@ class EncryptedLibraryTest(
   @Autowired private val libraryRepository: LibraryRepository,
   @Autowired private val libraryKeyRepository: LibraryKeyRepository,
   @Autowired private val bookFileReader: BookFileReader,
+  @Autowired private val localArtworkLifecycle: LocalArtworkLifecycle,
+  @Autowired private val mylarSeriesProvider: MylarSeriesProvider,
+  @Autowired private val seriesRepository: SeriesRepository,
+  @Autowired private val sidecarRepository: SidecarRepository,
 ) {
   @MockkBean(relaxed = true)
   private lateinit var taskEmitter: TaskEmitter
@@ -134,12 +146,15 @@ class EncryptedLibraryTest(
     assertThat(readContent(imported.path)).isEqualTo(content)
     assertThat(imported.fileSize).isEqualTo(content.size.toLong()).isNotEqualTo(imported.path.fileSize())
     assertThat(seriesDir.listDirectoryEntries().map { it.name }).containsExactlyInAnyOrder("book.cbz", "book.jpg")
+    assertEncrypted(seriesDir.resolve("book.jpg"))
+    assertThat(readContent(seriesDir.resolve("book.jpg"))).isEqualTo("artwork".toByteArray())
     if (copyMode == CopyMode.MOVE) {
       assertThat(source.exists()).isFalse
       assertThat(sidecar.exists()).isFalse
       assertThat(imported.path.getLastModifiedTime().toMillis()).isEqualTo(1_000_000)
     } else {
       assertThat(source.readBytes()).isEqualTo(content)
+      assertThat(sidecar.readBytes()).isEqualTo("artwork".toByteArray())
     }
   }
 
@@ -364,5 +379,97 @@ class EncryptedLibraryTest(
 
     assertThat(book.path.readBytes()).isEqualTo(content)
     assertThat(seriesDir.listDirectoryEntries()).containsExactly(book.path)
+  }
+
+  /**
+   * Adds a book and its sidecars to the library folder
+   *
+   * @return the content of the sidecars
+   */
+  private fun dropWithSidecars(): Map<Path, ByteArray> {
+    val image = ClassPathResource("hashpage/e-z.jpeg/1.jpg").file.toPath()
+    val sidecars = listOf("book.jpg", "book-1.jpg", "cover.jpg").map { image.copyTo(seriesDir.resolve(it)) } + listOf(seriesDir.resolve("series.json").apply { writeText(SERIES_JSON) })
+    seriesDir.resolve("notes.txt").writeText("not a sidecar")
+    drop("archives/zip.zip", "book.cbz")
+    return sidecars.associateWith { it.readBytes() }
+  }
+
+  @Test
+  fun `given sidecars when encrypting then decrypting then they can be used, and scan has nothing to do`() {
+    val sidecars = dropWithSidecars()
+    val lastModified = sidecars.keys.associateWith { it.getLastModifiedTime() }
+    val book = bookRepository.findAll().single()
+    val droppedSeries = seriesRepository.findByIdOrNull(book.seriesId)!!
+
+    listOf(true, false).forEach { encrypt ->
+      val updated = library.copy(encryptBooks = encrypt)
+      libraryLifecycle.updateLibrary(updated)
+      if (encrypt) bookEncryptor.encryptSidecars(updated) else bookEncryptor.decryptSidecars(updated)
+
+      sidecars.forEach { (path, content) ->
+        if (encrypt) assertEncrypted(path) else assertThat(path.readBytes()).isEqualTo(content)
+        assertThat(readContent(path)).isEqualTo(content)
+        assertThat(path.getLastModifiedTime()).isEqualTo(lastModified[path])
+      }
+      assertThat(seriesDir.resolve("notes.txt")).hasContent("not a sidecar")
+      assertThat(seriesDir.listDirectoryEntries()).hasSize(6)
+
+      clearMocks(taskEmitter)
+      libraryContentLifecycle.scanRootFolder(libraryRepository.findById(library.id), true)
+      verify(exactly = 0) { taskEmitter.refreshBookLocalArtwork(any<Book>(), any()) }
+      verify(exactly = 0) { taskEmitter.refreshSeriesLocalArtwork(any<String>(), any()) }
+
+      localArtworkLifecycle.refreshLocalArtwork(book)
+      localArtworkLifecycle.refreshLocalArtwork(droppedSeries)
+      val artwork = sidecars.getValue(seriesDir.resolve("cover.jpg"))
+      with(bookLifecycle.getThumbnail(book.id)!!) {
+        assertThat(type).isEqualTo(ThumbnailBook.Type.SIDECAR)
+        assertThat(fileSize).isEqualTo(artwork.size.toLong())
+        assertThat(mediaType).isEqualTo("image/jpeg")
+        assertThat(dimension.width).isGreaterThan(0)
+        assertThat(bookLifecycle.getThumbnailBytesByThumbnailId(id)!!.bytes).isEqualTo(artwork)
+      }
+      assertThat(bookLifecycle.getThumbnailBytes(book.id)!!.bytes).isEqualTo(artwork)
+      assertThat(bookLifecycle.getThumbnailBytes(book.id, 50)!!.bytes).isNotEmpty
+      assertThat(seriesLifecycle.getThumbnailBytes(droppedSeries.id, "")).isEqualTo(artwork)
+      assertThat(mylarSeriesProvider.getSeriesMetadata(droppedSeries)?.title).isNotBlank
+    }
+  }
+
+  @Test
+  fun `given sidecar changed or setting changed when encrypting sidecars then they are not replaced`() {
+    val sidecars = dropWithSidecars()
+    val changed = seriesDir.resolve("cover.jpg").apply { setLastModifiedTime(FileTime.from(Instant.now().plusSeconds(10))) }
+
+    bookEncryptor.encryptSidecars(library.also { libraryLifecycle.updateLibrary(it.copy(encryptBooks = false)) })
+    sidecars.forEach { (path, content) -> assertThat(path.readBytes()).isEqualTo(content) }
+
+    libraryLifecycle.updateLibrary(library)
+    bookEncryptor.encryptSidecars(library)
+    assertThat(sidecars.keys.filterNot { bookFileReader.isEncrypted(it) }).containsExactly(changed)
+
+    libraryContentLifecycle.scanRootFolder(library)
+    bookEncryptor.encryptSidecars(library)
+    assertEncrypted(changed)
+
+    // decryption is refused while encryption is enabled
+    bookEncryptor.decryptSidecars(library)
+    sidecars.keys.forEach { assertEncrypted(it) }
+  }
+
+  @Test
+  fun `given directory is a symbolic link when encrypting then files outside the library are not modified`() {
+    val outside = root.resolve("outside").createDirectory()
+    val files = listOf("archives/zip.zip" to "book.cbz", "hashpage/e-z.jpeg/1.jpg" to "book.jpg").map { (resource, name) -> source(resource).copyTo(outside.resolve(name)) }.associateWith { it.readBytes() }
+    library.path.resolve("linked").createSymbolicLinkPointingTo(outside)
+    libraryContentLifecycle.scanRootFolder(library)
+    val book = bookRepository.findAll().single()
+    assertThat(sidecarRepository.findAllByLibraryId(library.id)).hasSize(1)
+
+    assertThat(bookEncryptor.getBooksToEncrypt(library)).isEmpty()
+    bookEncryptor.encryptBook(book)
+    bookEncryptor.encryptSidecars(library)
+
+    files.forEach { (path, content) -> assertThat(path.readBytes()).isEqualTo(content) }
   }
 }

@@ -82,7 +82,8 @@ class BookImporter(
     destinationName: String? = null,
     upgradeBookId: String? = null,
   ): Book {
-    var encryptedFile: Path? = null
+    // encrypted copies of the book and its sidecars, by original file
+    val encryptedFiles = mutableMapOf<Path, Path>()
     try {
       if (sourceFile.notExists()) throw FileNotFoundException("File not found: $sourceFile").withCode("ERR_1018")
       if (series.oneshot && upgradeBookId.isNullOrEmpty()) throw IllegalArgumentException("Destination series is oneshot but upgradeBookId is missing")
@@ -133,12 +134,13 @@ class BookImporter(
 
       if (destFile.exists() && destFile != bookToUpgrade?.path) throw FileAlreadyExistsException("Destination file already exists: $destFile").withCode("ERR_1021")
 
-      // encrypt the book before deleting anything, in case it fails
+      // encrypt the files before deleting anything, in case it fails
+      val filesToImport = mapOf(sourceFile to destFile) + sidecars.map { (sidecar, target) -> sidecar.url.toURI().toPath() to target }
       val libraryKey = libraries.find { it.id == series.libraryId }?.let { libraryEncryptionLifecycle.getKeyForWriting(it) }
       if (libraryKey != null) {
         logger.info { "Encrypting file $sourceFile" }
-        encryptedFile = bookFileWriter.copyToTemporaryFile(sourceFile, destFile, libraryKey)
-      } else if (bookFileReader.isEncrypted(sourceFile)) {
+        filesToImport.forEach { (source, target) -> encryptedFiles[source] = bookFileWriter.copyToTemporaryFile(source, target, libraryKey) }
+      } else if (filesToImport.keys.any { bookFileReader.isEncrypted(it) }) {
         throw BookEncryptionException("Cannot import an encrypted book to a library that is not encrypted: $sourceFile", "ERR_1042")
       }
 
@@ -165,38 +167,29 @@ class BookImporter(
       when (copyMode) {
         CopyMode.MOVE -> {
           logger.info { "Moving file $sourceFile to $destFile" }
-          encryptedFile?.let {
-            it.setLastModifiedTime(sourceFile.getLastModifiedTime())
-            it.moveTo(destFile)
-            try {
-              sourceFile.deleteExisting()
-            } catch (e: IOException) {
-              // the book is already imported
-              logger.warn(e) { "Could not delete the original file, which is not encrypted: $sourceFile" }
-            }
-          } ?: sourceFile.moveTo(destFile)
+          encryptedFiles[sourceFile]?.let { moveEncrypted(sourceFile, it, destFile, false) } ?: sourceFile.moveTo(destFile)
           sidecars.forEach {
             it.key.url.toURI().toPath().let { sourcePath ->
               logger.info { "Moving file $sourcePath to ${it.value}" }
-              sourcePath.moveTo(it.value, true)
+              encryptedFiles[sourcePath]?.let { file -> moveEncrypted(sourcePath, file, it.value, true) } ?: sourcePath.moveTo(it.value, true)
             }
           }
         }
 
         CopyMode.COPY -> {
           logger.info { "Copying file $sourceFile to $destFile" }
-          encryptedFile?.moveTo(destFile) ?: sourceFile.copyTo(destFile)
+          encryptedFiles[sourceFile]?.moveTo(destFile) ?: sourceFile.copyTo(destFile)
           sidecars.forEach {
             it.key.url.toURI().toPath().let { sourcePath ->
               logger.info { "Copying file $sourcePath to ${it.value}" }
-              sourcePath.copyTo(it.value, true)
+              encryptedFiles[sourcePath]?.moveTo(it.value, true) ?: sourcePath.copyTo(it.value, true)
             }
           }
         }
 
         CopyMode.HARDLINK ->
           try {
-            encryptedFile?.let {
+            encryptedFiles[sourceFile]?.let {
               logger.info { "Encrypted books cannot be hardlinked, copying file $sourceFile to $destFile" }
               it.moveTo(destFile)
             } ?: run {
@@ -205,15 +198,18 @@ class BookImporter(
             }
             sidecars.forEach {
               it.key.url.toURI().toPath().let { sourcePath ->
-                logger.info { "Hardlink file $sourcePath to ${it.value}" }
-                it.value.deleteIfExists()
-                Files.createLink(it.value, sourcePath)
+                encryptedFiles[sourcePath]?.moveTo(it.value, true) ?: run {
+                  logger.info { "Hardlink file $sourcePath to ${it.value}" }
+                  it.value.deleteIfExists()
+                  Files.createLink(it.value, sourcePath)
+                }
               }
             }
           } catch (e: Exception) {
+            // nothing was linked
+            if (libraryKey != null) throw e
             logger.warn(e) { "Filesystem does not support hardlinks, copying instead" }
-            // the book is already there if only sidecars could not be linked
-            if (encryptedFile == null) sourceFile.copyTo(destFile)
+            sourceFile.copyTo(destFile)
             sidecars.forEach {
               it.key.url
                 .toURI()
@@ -312,7 +308,23 @@ class BookImporter(
       eventPublisher.publishEvent(DomainEvent.BookImported(null, sourceFile.toUri().toURL(), success = false, msg))
       throw e
     } finally {
-      encryptedFile?.deleteIfExists()
+      encryptedFiles.values.forEach { it.deleteIfExists() }
+    }
+  }
+
+  private fun moveEncrypted(
+    source: Path,
+    encryptedFile: Path,
+    target: Path,
+    overwrite: Boolean,
+  ) {
+    encryptedFile.setLastModifiedTime(source.getLastModifiedTime())
+    encryptedFile.moveTo(target, overwrite)
+    try {
+      source.deleteExisting()
+    } catch (e: IOException) {
+      // the file is already imported
+      logger.warn(e) { "Could not delete the original file, which is not encrypted: $source" }
     }
   }
 }

@@ -35,12 +35,12 @@ import org.gotson.komga.infrastructure.hash.Hasher
 import org.gotson.komga.infrastructure.image.ImageConverter
 import org.gotson.komga.infrastructure.image.ImageType
 import org.gotson.komga.infrastructure.koreader.KoreaderHasher
+import org.gotson.komga.infrastructure.mediacontainer.BookFileReader
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.data.domain.Pageable
 import org.springframework.stereotype.Service
 import org.springframework.transaction.support.TransactionTemplate
-import java.io.File
 import java.net.URLDecoder
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -72,6 +72,7 @@ class BookLifecycle(
   private val hasherKoreader: KoreaderHasher,
   private val historicalEventRepository: HistoricalEventRepository,
   private val komgaSettingsProvider: KomgaSettingsProvider,
+  private val bookFileReader: BookFileReader,
   @Qualifier("pdfImageType")
   private val pdfImageType: ImageType,
 ) {
@@ -221,12 +222,7 @@ class BookLifecycle(
     resizeTo: Int? = null,
   ): TypedBytes? {
     getThumbnail(bookId)?.let {
-      val thumbnailBytes =
-        when {
-          it.thumbnail != null -> it.thumbnail
-          it.url != null -> File(it.url.toURI()).readBytes()
-          else -> return null
-        }
+      val thumbnailBytes = getBytesFromThumbnailBook(it) ?: return null
 
       if (resizeTo != null) {
         try {
@@ -265,7 +261,7 @@ class BookLifecycle(
   private fun getBytesFromThumbnailBook(thumbnail: ThumbnailBook): ByteArray? =
     when {
       thumbnail.thumbnail != null -> thumbnail.thumbnail
-      thumbnail.url != null -> File(thumbnail.url.toURI()).readBytes()
+      thumbnail.url != null -> bookFileReader.openStream(thumbnail.url.toURI().toPath()).use { it.readBytes() }
       else -> null
     }
 

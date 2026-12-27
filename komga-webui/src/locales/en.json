@@ -466,6 +466,8 @@
       "field_analysis_hash_koreader": "Compute hash for files for KOReader",
       "field_analysis_hash_pages": "Compute hash for pages",
       "field_convert_to_cbz": "Automatically convert to CBZ",
+      "field_decrypt_books": "Decrypt existing files",
+      "field_encrypt_books": "Encrypt books and local artwork",
       "field_import_barcode_isbn": "ISBN barcode",
       "field_import_comicinfo_book": "Book metadata",
       "field_import_comicinfo_collections": "Collections",
@@ -488,6 +490,7 @@
       "file_browser_dialog_button_confirm": "Choose",
       "file_browser_dialog_title": "Library's root folder",
       "label_analysis": "Analysis",
+      "label_encryption": "Encryption",
       "label_file_management": "File management",
       "label_import_barcode_isbn": "Import ISBN within barcode",
       "label_import_comicinfo": "Import metadata for CBR/CBZ containing a ComicInfo.xml file",
@@ -498,12 +501,15 @@
       "label_scan_types": "Scan for these file types",
       "label_scanner": "Scanner",
       "label_series_cover": "Series cover",
+      "notice_encrypted_books": "Files that are already encrypted stay encrypted, and can still be read with Komga.",
       "tab_general": "General",
       "tab_metadata": "Metadata",
       "tab_options": "Options",
+      "tooltip_encrypt_books": "Requires an encryption key in the server configuration",
       "tooltip_oneshotsdirectory": "Leave empty to disable",
       "tooltip_scanner_force_modified_time": "Enable if the library is on a Google Drive",
-      "tooltip_use_resources": "Can consume lots of resources on large libraries or slow hardware"
+      "tooltip_use_resources": "Can consume lots of resources on large libraries or slow hardware",
+      "warning_encrypt_books": "Existing files will be replaced by encrypted ones that other programs cannot open. Back up your books and your encryption key first: if the key is lost, the books are lost."
     },
     "edit_readlist": {
       "button_cancel": "Cancel",

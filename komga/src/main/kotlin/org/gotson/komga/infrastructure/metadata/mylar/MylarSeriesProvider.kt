@@ -8,6 +8,7 @@ import org.gotson.komga.domain.model.Series
 import org.gotson.komga.domain.model.SeriesMetadata
 import org.gotson.komga.domain.model.SeriesMetadataPatch
 import org.gotson.komga.domain.model.Sidecar
+import org.gotson.komga.infrastructure.mediacontainer.BookFileReader
 import org.gotson.komga.infrastructure.metadata.SeriesMetadataProvider
 import org.gotson.komga.infrastructure.metadata.mylar.dto.Status
 import org.gotson.komga.infrastructure.sidecar.SidecarSeriesConsumer
@@ -22,6 +23,7 @@ private const val SERIES_JSON = "series.json"
 @Service
 class MylarSeriesProvider(
   private val mapper: ObjectMapper,
+  private val bookFileReader: BookFileReader,
 ) : SeriesMetadataProvider,
   SidecarSeriesConsumer {
   override fun getSeriesMetadata(series: Series): SeriesMetadataPatch? {
@@ -36,7 +38,7 @@ class MylarSeriesProvider(
         logger.debug { "Series folder does not contain any $SERIES_JSON file: $series" }
         return null
       }
-      val metadata = mapper.readValue(seriesJsonPath.toFile(), MylarSeries::class.java).metadata
+      val metadata = bookFileReader.openStream(seriesJsonPath).use { mapper.readValue(it, MylarSeries::class.java) }.metadata
 
       val title =
         if (metadata.volume == null || metadata.volume == 1)

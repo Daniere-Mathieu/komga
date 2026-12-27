@@ -139,6 +139,20 @@ class TaskEmitter(
       .let { submitTasks(it) }
   }
 
+  fun encryptSidecars(
+    library: Library,
+    priority: Int = DEFAULT_PRIORITY,
+  ) {
+    submitTask(Task.EncryptSidecars(library.id, priority))
+  }
+
+  fun decryptSidecars(
+    library: Library,
+    priority: Int = DEFAULT_PRIORITY,
+  ) {
+    submitTask(Task.DecryptSidecars(library.id, priority))
+  }
+
   fun repairExtensions(
     library: Library,
     priority: Int = DEFAULT_PRIORITY,

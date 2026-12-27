@@ -33,7 +33,7 @@ class LocalArtworkProviderTest {
       }
     }
 
-  private val localMediaAssetsProvider = LocalArtworkProvider(contentDetector, ImageAnalyzer())
+  private val localMediaAssetsProvider = LocalArtworkProvider(contentDetector, ImageAnalyzer(), bookFileReader())
 
   @Test
   fun `given book with sidecar files when getting thumbnails then return valid ones`() {

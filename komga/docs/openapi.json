@@ -4165,6 +4165,41 @@
         ]
       }
     },
+    "/api/v1/libraries/{libraryId}/decrypt-books": {
+      "post": {
+        "description": "Decrypt all the encrypted books of a library. Encryption must be disabled for the library.\n\nRequired role: **ADMIN**",
+        "operationId": "libraryDecryptBooks",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "libraryId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Accepted"
+          },
+          "400": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          }
+        },
+        "summary": "Decrypt books of a library",
+        "tags": [
+          "Libraries"
+        ]
+      }
+    },
     "/api/v1/libraries/{libraryId}/empty-trash": {
       "post": {
         "description": "Required role: **ADMIN**",
@@ -11034,6 +11069,9 @@
           "emptyTrashAfterScan": {
             "type": "boolean"
           },
+          "encryptBooks": {
+            "type": "boolean"
+          },
           "hashFiles": {
             "type": "boolean"
           },
@@ -11134,6 +11172,7 @@
           "analyzeDimensions",
           "convertToCbz",
           "emptyTrashAfterScan",
+          "encryptBooks",
           "hashFiles",
           "hashKoreader",
           "hashPages",
@@ -11170,6 +11209,9 @@
             "type": "boolean"
           },
           "emptyTrashAfterScan": {
+            "type": "boolean"
+          },
+          "encryptBooks": {
             "type": "boolean"
           },
           "hashFiles": {
@@ -11276,6 +11318,7 @@
           "analyzeDimensions",
           "convertToCbz",
           "emptyTrashAfterScan",
+          "encryptBooks",
           "hashFiles",
           "hashKoreader",
           "hashPages",
@@ -11315,6 +11358,9 @@
             "type": "boolean"
           },
           "emptyTrashAfterScan": {
+            "type": "boolean"
+          },
+          "encryptBooks": {
             "type": "boolean"
           },
           "hashFiles": {

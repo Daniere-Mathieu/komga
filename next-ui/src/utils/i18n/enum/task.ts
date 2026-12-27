@@ -106,6 +106,16 @@ export const taskNameMessage: Record<string, MessageDescriptor> = {
     defaultMessage: 'Decrypt book',
     id: 'kE/y43',
   }),
+  EncryptSidecars: defineMessage({
+    description: 'Task name: EncryptSidecars',
+    defaultMessage: 'Encrypt local artwork and metadata',
+    id: 'FojaJg',
+  }),
+  DecryptSidecars: defineMessage({
+    description: 'Task name: DecryptSidecars',
+    defaultMessage: 'Decrypt local artwork and metadata',
+    id: 'a+QWCu',
+  }),
   RepairExtension: defineMessage({
     description: 'Task name: RepairExtension',
     defaultMessage: 'Repair extension',

@@ -6,6 +6,7 @@ import io.mockk.mockk
 import org.assertj.core.api.Assertions.assertThat
 import org.gotson.komga.domain.model.SeriesMetadata
 import org.gotson.komga.domain.model.makeSeries
+import org.gotson.komga.infrastructure.mediacontainer.bookFileReader
 import org.gotson.komga.infrastructure.metadata.mylar.dto.AgeRating
 import org.gotson.komga.infrastructure.metadata.mylar.dto.MylarMetadata
 import org.gotson.komga.infrastructure.metadata.mylar.dto.Series
@@ -13,14 +14,14 @@ import org.gotson.komga.infrastructure.metadata.mylar.dto.Status
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import java.io.File
+import java.io.InputStream
 import java.nio.file.Files
 import java.nio.file.Path
 
 class MylarSeriesProviderTest {
   private val mockMapper = mockk<ObjectMapper>()
 
-  private val mylarSeriesProvider = MylarSeriesProvider(mockMapper)
+  private val mylarSeriesProvider = MylarSeriesProvider(mockMapper, bookFileReader())
 
   private lateinit var series: org.gotson.komga.domain.model.Series
 
@@ -54,7 +55,7 @@ class MylarSeriesProviderTest {
       )
     val root = Series(metadata)
 
-    every { mockMapper.readValue(any<File>(), Series::class.java) } returns root
+    every { mockMapper.readValue(any<InputStream>(), Series::class.java) } returns root
 
     val patch = mylarSeriesProvider.getSeriesMetadata(series)!!
 
@@ -95,7 +96,7 @@ class MylarSeriesProviderTest {
       )
     val root = Series(metadata)
 
-    every { mockMapper.readValue(any<File>(), Series::class.java) } returns root
+    every { mockMapper.readValue(any<InputStream>(), Series::class.java) } returns root
 
     val patch = mylarSeriesProvider.getSeriesMetadata(series)!!
 
@@ -136,7 +137,7 @@ class MylarSeriesProviderTest {
       )
     val root = Series(metadata)
 
-    every { mockMapper.readValue(any<File>(), Series::class.java) } returns root
+    every { mockMapper.readValue(any<InputStream>(), Series::class.java) } returns root
 
     val patch = mylarSeriesProvider.getSeriesMetadata(series)!!
 
@@ -168,7 +169,7 @@ class MylarSeriesProviderTest {
       )
     val root = Series(metadata)
 
-    every { mockMapper.readValue(any<File>(), Series::class.java) } returns root
+    every { mockMapper.readValue(any<InputStream>(), Series::class.java) } returns root
 
     val patch = mylarSeriesProvider.getSeriesMetadata(series)!!
 
@@ -200,7 +201,7 @@ class MylarSeriesProviderTest {
       )
     val root = Series(metadata)
 
-    every { mockMapper.readValue(any<File>(), Series::class.java) } returns root
+    every { mockMapper.readValue(any<InputStream>(), Series::class.java) } returns root
 
     val patch = mylarSeriesProvider.getSeriesMetadata(series)!!
 

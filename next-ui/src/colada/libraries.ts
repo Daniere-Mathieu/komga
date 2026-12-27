@@ -6,6 +6,7 @@ import {
   komgaDeleteLibraryById,
   komgaGetLibraries,
   komgaLibraryAnalyze,
+  komgaLibraryDecryptBooks,
   komgaLibraryEmptyTrash,
   komgaLibraryRefreshMetadata,
   komgaLibraryScan,
@@ -85,6 +86,17 @@ export const useEmptyTrashLibrary = defineMutation(() =>
   useMutation({
     mutation: (libraryId: string) =>
       komgaLibraryEmptyTrash({
+        path: {
+          libraryId: libraryId,
+        },
+      }),
+  }),
+)
+
+export const useDecryptBooksLibrary = defineMutation(() =>
+  useMutation({
+    mutation: (libraryId: string) =>
+      komgaLibraryDecryptBooks({
         path: {
           libraryId: libraryId,
         },

@@ -6,6 +6,7 @@ export function getLibraryDefaults(): LibraryCreationDto {
     analyzeDimensions: true,
     convertToCbz: false,
     emptyTrashAfterScan: false,
+    encryptBooks: false,
     hashFiles: true,
     hashKoreader: false,
     hashPages: false,

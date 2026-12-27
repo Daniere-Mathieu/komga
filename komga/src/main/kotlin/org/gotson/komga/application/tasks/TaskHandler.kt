@@ -138,6 +138,7 @@ class TaskHandler(
           is Task.FindBooksToEncrypt ->
             libraryRepository.findByIdOrNull(task.libraryId)?.let { library ->
               taskEmitter.encryptBooks(bookEncryptor.getBooksToEncrypt(library), task.priority + 1)
+              if (library.encryptBooks) taskEmitter.encryptSidecars(library, task.priority + 1)
             } ?: logger.warn { "Cannot execute task $task: Library does not exist" }
 
           is Task.EncryptBook ->
@@ -148,12 +149,23 @@ class TaskHandler(
           is Task.FindBooksToDecrypt ->
             libraryRepository.findByIdOrNull(task.libraryId)?.let { library ->
               taskEmitter.decryptBooks(bookEncryptor.getBooksToDecrypt(library), task.priority + 1)
+              if (!library.encryptBooks) taskEmitter.decryptSidecars(library, task.priority + 1)
             } ?: logger.warn { "Cannot execute task $task: Library does not exist" }
 
           is Task.DecryptBook ->
             bookRepository.findByIdOrNull(task.bookId)?.let { book ->
               bookEncryptor.decryptBook(book)
             } ?: logger.warn { "Cannot execute task $task: Book does not exist" }
+
+          is Task.EncryptSidecars ->
+            libraryRepository.findByIdOrNull(task.libraryId)?.let { library ->
+              bookEncryptor.encryptSidecars(library)
+            } ?: logger.warn { "Cannot execute task $task: Library does not exist" }
+
+          is Task.DecryptSidecars ->
+            libraryRepository.findByIdOrNull(task.libraryId)?.let { library ->
+              bookEncryptor.decryptSidecars(library)
+            } ?: logger.warn { "Cannot execute task $task: Library does not exist" }
 
           is Task.RepairExtension ->
             bookRepository.findByIdOrNull(task.bookId)?.let { book ->

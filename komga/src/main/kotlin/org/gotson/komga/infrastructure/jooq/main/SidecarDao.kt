@@ -14,6 +14,7 @@ import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
 import java.net.URL
+import java.time.LocalDateTime
 
 @Component
 class SidecarDao(
@@ -25,6 +26,13 @@ class SidecarDao(
   private val sc = Tables.SIDECAR
 
   override fun findAll(): Collection<SidecarStored> = dslRO.selectFrom(sc).fetch().map { it.toDomain() }
+
+  override fun findAllByLibraryId(libraryId: String): Collection<SidecarStored> =
+    dslRO
+      .selectFrom(sc)
+      .where(sc.LIBRARY_ID.eq(libraryId))
+      .fetch()
+      .map { it.toDomain() }
 
   override fun save(
     libraryId: String,
@@ -41,6 +49,17 @@ class SidecarDao(
       .set(sc.LAST_MODIFIED_TIME, sidecar.lastModifiedTime)
       .set(sc.PARENT_URL, sidecar.parentUrl.toString())
       .set(sc.LIBRARY_ID, libraryId)
+      .execute()
+  }
+
+  override fun updateLastModifiedTime(
+    url: URL,
+    lastModifiedTime: LocalDateTime,
+  ) {
+    dslRW
+      .update(sc)
+      .set(sc.LAST_MODIFIED_TIME, lastModifiedTime)
+      .where(sc.URL.eq(url.toString()))
       .execute()
   }
 

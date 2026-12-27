@@ -483,6 +483,10 @@
     "defaultMessage": "All",
     "description": "Library tab navigation: library selection: all"
   },
+  "8111yi": {
+    "defaultMessage": "Encryption",
+    "description": "Form add/edit library: Options - section header for encryption"
+  },
   "811PxA": {
     "defaultMessage": "or",
     "description": "Login screen: divider between login fields and oauth2 provider list"
@@ -594,6 +598,10 @@
   "AEaKHC": {
     "defaultMessage": "Find book thumbnails to regenerate",
     "description": "Task name: FindBookThumbnailsToRegenerate"
+  },
+  "AHbH6j": {
+    "defaultMessage": "Files that are already encrypted stay encrypted, and can still be read with Komga.",
+    "description": "Form add/edit library: Options - encrypt books - notice when disabling"
   },
   "AJa6Tq": {
     "defaultMessage": "No data",
@@ -899,6 +907,10 @@
     "defaultMessage": "Poster",
     "description": "Form edit series: Poster"
   },
+  "FojaJg": {
+    "defaultMessage": "Encrypt local artwork and metadata",
+    "description": "Task name: EncryptSidecars"
+  },
   "FpwJlU": {
     "defaultMessage": "Save changes",
     "description": "Server settings: button to save any changes made"
@@ -970,6 +982,10 @@
   "HIKKsB": {
     "defaultMessage": "Profile",
     "description": "User menu: profile"
+  },
+  "HLLKEz": {
+    "defaultMessage": "Requires an encryption key in the server configuration",
+    "description": "Form add/edit library: Options - encrypt books - information tooltip"
   },
   "HMbMJF": {
     "defaultMessage": "Date Time",
@@ -1214,6 +1230,10 @@
   "MvwDsn": {
     "defaultMessage": "Known",
     "description": "Drawer menu for Media > Duplicate Pages > Known"
+  },
+  "N5tKI+": {
+    "defaultMessage": "Decrypt existing files",
+    "description": "Form add/edit library: Options - decrypt books"
   },
   "N7+QXi": {
     "defaultMessage": "Import",
@@ -1906,6 +1926,10 @@
   "a+32Gi": {
     "defaultMessage": "Allow up to (inclusive)",
     "description": "User creation/edit dialog: Age restriction field - allow up to"
+  },
+  "a+QWCu": {
+    "defaultMessage": "Decrypt local artwork and metadata",
+    "description": "Task name: DecryptSidecars"
   },
   "a5MYiP": {
     "defaultMessage": "Posters",
@@ -2602,6 +2626,10 @@
   "foSDIW": {
     "defaultMessage": "Deep scan",
     "description": "Library menu: manage > deep scan"
+  },
+  "fv/wnj": {
+    "defaultMessage": "Existing files will be replaced by encrypted ones that other programs cannot open. Back up your books and your encryption key first: if the key is lost, the books are lost.",
+    "description": "Form add/edit library: Options - encrypt books - warning when enabling"
   },
   "g+OQSw": {
     "defaultMessage": "reorder",
@@ -3538,6 +3566,10 @@
   "y1P/K4": {
     "defaultMessage": "Latest activity",
     "description": "User table header: user latest activity"
+  },
+  "y1uFAD": {
+    "defaultMessage": "Encrypt books and local artwork",
+    "description": "Form add/edit library: Options - encrypt books"
   },
   "y3nPgO": {
     "defaultMessage": "Performs a deep scan of the library files. Depending on your library size, this may take a long time.",

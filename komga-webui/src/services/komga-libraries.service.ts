@@ -108,6 +108,18 @@ export default class KomgaLibrariesService {
     }
   }
 
+  async decryptBooks(libraryId: string) {
+    try {
+      await this.http.post(`${API_LIBRARIES}/${libraryId}/decrypt-books`)
+    } catch (e) {
+      let msg = `An error occurred while trying to decrypt books for library '${libraryId}'`
+      if (e.response.data.message) {
+        msg += `: ${e.response.data.message}`
+      }
+      throw new Error(msg)
+    }
+  }
+
   async emptyTrash(library: LibraryDto) {
     try {
       await this.http.post(`${API_LIBRARIES}/${library.id}/empty-trash`)
