@@ -32,17 +32,24 @@ import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.core.io.ClassPathResource
 import java.nio.file.Path
 import java.nio.file.attribute.FileTime
+import java.nio.file.attribute.PosixFilePermissions
+import java.time.Instant
 import kotlin.io.path.copyTo
 import kotlin.io.path.createDirectories
 import kotlin.io.path.createDirectory
+import kotlin.io.path.createLinkPointingTo
+import kotlin.io.path.createSymbolicLinkPointingTo
 import kotlin.io.path.exists
 import kotlin.io.path.fileSize
 import kotlin.io.path.getLastModifiedTime
+import kotlin.io.path.getPosixFilePermissions
+import kotlin.io.path.isSymbolicLink
 import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.name
 import kotlin.io.path.outputStream
 import kotlin.io.path.readBytes
 import kotlin.io.path.setLastModifiedTime
+import kotlin.io.path.setPosixFilePermissions
 import kotlin.io.path.writeBytes
 import kotlin.io.path.writeText
 
@@ -51,6 +58,8 @@ class EncryptedLibraryTest(
   @Autowired private val bookImporter: BookImporter,
   @Autowired private val bookConverter: BookConverter,
   @Autowired private val bookPageEditor: BookPageEditor,
+  @Autowired private val bookEncryptor: BookEncryptor,
+  @Autowired private val libraryContentLifecycle: LibraryContentLifecycle,
   @Autowired private val bookLifecycle: BookLifecycle,
   @Autowired private val libraryLifecycle: LibraryLifecycle,
   @Autowired private val seriesLifecycle: SeriesLifecycle,
@@ -238,5 +247,122 @@ class EncryptedLibraryTest(
     val imported = bookImporter.importBook(source, series, CopyMode.MOVE)
 
     assertThat(imported.path.readBytes()).isEqualTo(copy.readBytes())
+  }
+
+  /**
+   * Adds a book to the library folder, and scans the library
+   */
+  private fun drop(
+    resource: String,
+    name: String,
+  ): Book {
+    source(resource, name).copyTo(seriesDir.resolve(name))
+    libraryContentLifecycle.scanRootFolder(libraryRepository.findById(library.id))
+    val book = bookRepository.findAll().single { it.path.name == name }
+    bookLifecycle.analyzeAndPersist(book)
+    bookLifecycle.hashAndPersist(book)
+    return bookRepository.findByIdOrNull(book.id)!!
+  }
+
+  private fun assertUnchangedByScan(book: Book) {
+    val before = bookRepository.findByIdOrNull(book.id)!!
+    libraryContentLifecycle.scanRootFolder(libraryRepository.findById(library.id), true)
+    val after = bookRepository.findByIdOrNull(book.id)!!
+    assertThat(after.fileLastModified).isEqualTo(before.fileLastModified)
+    assertThat(after.fileHash).isEqualTo(book.fileHash).isNotBlank
+    assertThat(after.fileSize).isEqualTo(book.fileSize)
+    assertThat(after.deletedDate).isNull()
+    assertThat(mediaRepository.findById(book.id).status).isEqualTo(Media.Status.READY)
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = ["archives/zip.zip", "archives/rar5-solid.rar", "archives/epub3.epub", "pdf/komga.pdf"])
+  fun `given existing book when encrypting then decrypting then content and attributes are kept, and scan has nothing to do`(resource: String) {
+    val book = drop(resource, "book.${resource.substringAfterLast(".").replace("zip", "cbz").replace("rar", "cbr")}")
+    val content = book.path.readBytes()
+    book.path.setPosixFilePermissions(PosixFilePermissions.fromString("rw-rw-r--"))
+    val lastModified = book.path.getLastModifiedTime()
+
+    val toEncrypt = bookEncryptor.getBooksToEncrypt(library)
+    assertThat(toEncrypt.map { it.id }).containsExactly(book.id)
+    toEncrypt.forEach { bookEncryptor.encryptBook(it) }
+
+    assertEncrypted(book.path)
+    assertThat(readContent(book.path)).isEqualTo(content)
+    assertThat(PosixFilePermissions.toString(book.path.getPosixFilePermissions())).isEqualTo("rw-rw-r--")
+    assertThat(book.path.getLastModifiedTime()).isEqualTo(lastModified)
+    assertThat(seriesDir.listDirectoryEntries()).containsExactly(book.path)
+    assertUnchangedByScan(book)
+    assertThat(bookEncryptor.getBooksToEncrypt(library)).isEmpty()
+    assertThat(bookEncryptor.getBooksToDecrypt(library)).isEmpty()
+
+    val disabled = library.copy(encryptBooks = false)
+    libraryLifecycle.updateLibrary(disabled)
+    val toDecrypt = bookEncryptor.getBooksToDecrypt(disabled)
+    assertThat(toDecrypt.map { it.id }).containsExactly(book.id)
+    toDecrypt.forEach { bookEncryptor.decryptBook(it) }
+
+    assertThat(book.path.readBytes()).isEqualTo(content)
+    assertThat(PosixFilePermissions.toString(book.path.getPosixFilePermissions())).isEqualTo("rw-rw-r--")
+    assertThat(book.path.getLastModifiedTime()).isEqualTo(lastModified)
+    assertThat(seriesDir.listDirectoryEntries()).containsExactly(book.path)
+    assertUnchangedByScan(book)
+    assertThat(bookEncryptor.getBooksToDecrypt(disabled)).isEmpty()
+    assertThat(bookEncryptor.getBooksToEncrypt(disabled)).isEmpty()
+  }
+
+  @Test
+  fun `given setting changed or book changed since the task was submitted then book is not replaced`() {
+    val book = drop("archives/zip.zip", "book.cbz")
+    val content = book.path.readBytes()
+
+    libraryLifecycle.updateLibrary(library.copy(encryptBooks = false))
+    bookEncryptor.encryptBook(book)
+    assertThat(book.path.readBytes()).isEqualTo(content)
+
+    libraryLifecycle.updateLibrary(library)
+    book.path.setLastModifiedTime(FileTime.from(Instant.now().plusSeconds(10)))
+    bookEncryptor.encryptBook(book)
+    assertThat(book.path.readBytes()).isEqualTo(content)
+
+    // scan to acknowledge the change
+    libraryContentLifecycle.scanRootFolder(library, true)
+    val changed = bookRepository.findByIdOrNull(book.id)!!
+    bookEncryptor.encryptBook(changed)
+    assertEncrypted(book.path)
+
+    // decryption is refused while encryption is enabled
+    bookEncryptor.decryptBook(bookRepository.findByIdOrNull(book.id)!!)
+    assertEncrypted(book.path)
+  }
+
+  @Test
+  fun `given links when encrypting then files outside the library are not modified`() {
+    val linked = source("archives/zip.zip", "linked.cbz")
+    val content = linked.readBytes()
+    seriesDir.resolve("hard.cbz").createLinkPointingTo(linked)
+    seriesDir.resolve("symbolic.cbz").createSymbolicLinkPointingTo(linked)
+    libraryContentLifecycle.scanRootFolder(library)
+    val books = bookRepository.findAll()
+    assertThat(books).hasSize(2)
+
+    assertThat(bookEncryptor.getBooksToEncrypt(library).map { it.path.name }).containsExactly("hard.cbz")
+    books.forEach { bookEncryptor.encryptBook(it) }
+
+    assertEncrypted(seriesDir.resolve("hard.cbz"))
+    assertThat(seriesDir.resolve("symbolic.cbz").isSymbolicLink()).isTrue
+    assertThat(linked.readBytes()).isEqualTo(content)
+  }
+
+  @Test
+  fun `given library key is missing when encrypting then book is not modified`() {
+    val book = drop("archives/zip.zip", "book.cbz")
+    val content = book.path.readBytes()
+    library.path.resolve(LibraryKey.KEY_FILE).writeText("corrupted")
+
+    assertThatThrownBy { bookEncryptor.encryptBook(book) }.isInstanceOf(BookEncryptionException::class.java)
+
+    assertThat(book.path.readBytes()).isEqualTo(content)
+    assertThat(seriesDir.listDirectoryEntries()).containsExactly(book.path)
   }
 }

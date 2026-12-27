@@ -363,6 +363,10 @@
     "defaultMessage": "Password",
     "description": "Login screen: password field label"
   },
+  "5AzI9q": {
+    "defaultMessage": "Encrypt book",
+    "description": "Task name: EncryptBook"
+  },
   "5JGOUU": {
     "defaultMessage": "Analyze library",
     "description": "Library analyze dialog: title"
@@ -662,6 +666,10 @@
   "C1bGrS": {
     "defaultMessage": "Show info",
     "description": "Series view: button to display all series information"
+  },
+  "C2LcFU": {
+    "defaultMessage": "Find books to decrypt",
+    "description": "Task name: FindBooksToDecrypt"
   },
   "C4S+yv": {
     "defaultMessage": "Must be a valid URL",
@@ -2667,6 +2675,10 @@
     "defaultMessage": "Deep scan",
     "description": "Library deep scan dialog: title"
   },
+  "hWKrbk": {
+    "defaultMessage": "Find books to encrypt",
+    "description": "Task name: FindBooksToEncrypt"
+  },
   "hYO2n6": {
     "defaultMessage": "There might be a problem with your connection or your server.",
     "description": "Common message: an error happened while loading data, explanation"
@@ -2810,6 +2822,10 @@
   "kDc7YL": {
     "defaultMessage": "By default the media server doesn't remove information for media right away. This helps if a drive is temporarily disconnected. When you empty the trash for a library, all information about missing media is deleted.",
     "description": "Library empty trash dialog: warning text"
+  },
+  "kE/y43": {
+    "defaultMessage": "Decrypt book",
+    "description": "Task name: DecryptBook"
   },
   "kFQatO": {
     "defaultMessage": "Show filters",

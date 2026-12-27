@@ -80,6 +80,8 @@ class LibraryLifecycle(
       taskEmitter.repairExtensions(toUpdate, LOWEST_PRIORITY)
     if (toUpdate.convertToCbz && !current.convertToCbz)
       taskEmitter.findBooksToConvert(toUpdate, LOWEST_PRIORITY)
+    if (toUpdate.encryptBooks && !current.encryptBooks)
+      taskEmitter.findBooksToEncrypt(toUpdate, LOWEST_PRIORITY)
 
     eventPublisher.publishEvent(DomainEvent.LibraryUpdated(toUpdate))
   }

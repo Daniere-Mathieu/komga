@@ -137,7 +137,7 @@ class BookImporter(
       val libraryKey = libraries.find { it.id == series.libraryId }?.let { libraryEncryptionLifecycle.getKeyForWriting(it) }
       if (libraryKey != null) {
         logger.info { "Encrypting file $sourceFile" }
-        encryptedFile = bookFileWriter.encryptToTemporaryFile(sourceFile, destDir, libraryKey)
+        encryptedFile = bookFileWriter.copyToTemporaryFile(sourceFile, destFile, libraryKey)
       } else if (bookFileReader.isEncrypted(sourceFile)) {
         throw BookEncryptionException("Cannot import an encrypted book to a library that is not encrypted: $sourceFile", "ERR_1042")
       }

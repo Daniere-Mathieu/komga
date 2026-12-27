@@ -86,6 +86,26 @@ export const taskNameMessage: Record<string, MessageDescriptor> = {
     defaultMessage: 'Convert book',
     id: 'E4ssEg',
   }),
+  FindBooksToEncrypt: defineMessage({
+    description: 'Task name: FindBooksToEncrypt',
+    defaultMessage: 'Find books to encrypt',
+    id: 'hWKrbk',
+  }),
+  EncryptBook: defineMessage({
+    description: 'Task name: EncryptBook',
+    defaultMessage: 'Encrypt book',
+    id: '5AzI9q',
+  }),
+  FindBooksToDecrypt: defineMessage({
+    description: 'Task name: FindBooksToDecrypt',
+    defaultMessage: 'Find books to decrypt',
+    id: 'C2LcFU',
+  }),
+  DecryptBook: defineMessage({
+    description: 'Task name: DecryptBook',
+    defaultMessage: 'Decrypt book',
+    id: 'kE/y43',
+  }),
   RepairExtension: defineMessage({
     description: 'Task name: RepairExtension',
     defaultMessage: 'Repair extension',

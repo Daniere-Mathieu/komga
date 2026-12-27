@@ -6,6 +6,7 @@ import io.swagger.v3.oas.annotations.tags.Tag
 import jakarta.validation.Valid
 import org.gotson.komga.application.tasks.HIGHEST_PRIORITY
 import org.gotson.komga.application.tasks.HIGH_PRIORITY
+import org.gotson.komga.application.tasks.LOWEST_PRIORITY
 import org.gotson.komga.application.tasks.TaskEmitter
 import org.gotson.komga.domain.model.BookEncryptionException
 import org.gotson.komga.domain.model.DirectoryNotFoundException
@@ -286,6 +287,19 @@ class LibraryController(
   ) {
     libraryRepository.findByIdOrNull(libraryId)?.let { library ->
       taskEmitter.emptyTrash(library.id, HIGH_PRIORITY)
+    } ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+  }
+
+  @PostMapping("{libraryId}/decrypt-books")
+  @PreAuthorize("hasRole('ADMIN')")
+  @ResponseStatus(HttpStatus.ACCEPTED)
+  @Operation(summary = "Decrypt books of a library", description = "Decrypt all the encrypted books of a library. Encryption must be disabled for the library.")
+  fun libraryDecryptBooks(
+    @PathVariable libraryId: String,
+  ) {
+    libraryRepository.findByIdOrNull(libraryId)?.let { library ->
+      if (library.encryptBooks) throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Encryption must be disabled for the library before decrypting its books")
+      taskEmitter.findBooksToDecrypt(library, LOWEST_PRIORITY)
     } ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
   }
 }

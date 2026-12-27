@@ -107,6 +107,38 @@ class TaskEmitter(
       .let { submitTasks(it) }
   }
 
+  fun findBooksToEncrypt(
+    library: Library,
+    priority: Int = DEFAULT_PRIORITY,
+  ) {
+    submitTask(Task.FindBooksToEncrypt(library.id, priority))
+  }
+
+  fun encryptBooks(
+    books: Collection<Book>,
+    priority: Int = DEFAULT_PRIORITY,
+  ) {
+    books
+      .map { Task.EncryptBook(it.id, priority, it.seriesId) }
+      .let { submitTasks(it) }
+  }
+
+  fun findBooksToDecrypt(
+    library: Library,
+    priority: Int = DEFAULT_PRIORITY,
+  ) {
+    submitTask(Task.FindBooksToDecrypt(library.id, priority))
+  }
+
+  fun decryptBooks(
+    books: Collection<Book>,
+    priority: Int = DEFAULT_PRIORITY,
+  ) {
+    books
+      .map { Task.DecryptBook(it.id, priority, it.seriesId) }
+      .let { submitTasks(it) }
+  }
+
   fun repairExtensions(
     library: Library,
     priority: Int = DEFAULT_PRIORITY,

@@ -221,5 +221,21 @@ class LibraryControllerTest(
       assertThat(libraryRepository.findById(existing.id).encryptBooks).isFalse
       assertThat(root.listDirectoryEntries()).isEmpty()
     }
+
+    @Test
+    @WithMockCustomUser(roles = ["ADMIN"])
+    fun `given library with encryption enabled when decrypting books then return bad request`() {
+      libraryRepository.insert(makeLibrary("encrypted", id = "2").copy(encryptBooks = true))
+
+      mockMvc.post("$route/2/decrypt-books").andExpect { status { isBadRequest() } }
+      mockMvc.post("$route/1/decrypt-books").andExpect { status { isAccepted() } }
+      mockMvc.post("$route/3/decrypt-books").andExpect { status { isNotFound() } }
+    }
+
+    @Test
+    @WithMockCustomUser
+    fun `given user without ADMIN role when decrypting books then return forbidden`() {
+      mockMvc.post("$route/1/decrypt-books").andExpect { status { isForbidden() } }
+    }
   }
 }
