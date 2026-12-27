@@ -11,6 +11,7 @@ import org.gotson.komga.domain.model.MediaType
 import org.gotson.komga.domain.model.MetadataPatchTarget
 import org.gotson.komga.domain.model.SeriesMetadata
 import org.gotson.komga.domain.model.SeriesMetadataPatch
+import org.gotson.komga.infrastructure.mediacontainer.BookFileReader
 import org.gotson.komga.infrastructure.mediacontainer.epub.getPackageFileContent
 import org.gotson.komga.infrastructure.metadata.BookMetadataProvider
 import org.gotson.komga.infrastructure.metadata.SeriesMetadataFromBookProvider
@@ -24,6 +25,7 @@ import java.time.format.DateTimeFormatter
 @Service
 class EpubMetadataProvider(
   private val isbnValidator: ISBNValidator,
+  private val bookFileReader: BookFileReader,
 ) : BookMetadataProvider,
   SeriesMetadataFromBookProvider {
   private val relators =
@@ -48,7 +50,7 @@ class EpubMetadataProvider(
 
   override fun getBookMetadataFromBook(book: BookWithMedia): BookMetadataPatch? {
     if (book.media.mediaType != MediaType.EPUB.type) return null
-    getPackageFileContent(book.book.path)?.let { packageFile ->
+    bookFileReader.getPackageFileContent(book.book.path)?.let { packageFile ->
       val opf = Jsoup.parse(packageFile, "", Parser.xmlParser())
 
       val title = opf.selectFirst("*|metadata > *|title")?.text()?.ifBlank { null }
@@ -113,7 +115,7 @@ class EpubMetadataProvider(
     appendVolumeToTitle: Boolean,
   ): SeriesMetadataPatch? {
     if (book.media.mediaType != MediaType.EPUB.type) return null
-    getPackageFileContent(book.book.path)?.let { packageFile ->
+    bookFileReader.getPackageFileContent(book.book.path)?.let { packageFile ->
       val opf = Jsoup.parse(packageFile, "", Parser.xmlParser())
 
       val series = opf.selectFirst("*|metadata > *|meta[property=belongs-to-collection]")?.text()?.ifBlank { null }

@@ -1,6 +1,5 @@
 package org.gotson.komga.infrastructure.mediacontainer.pdf
 
-import org.apache.pdfbox.Loader
 import org.apache.pdfbox.multipdf.PageExtractor
 import org.apache.pdfbox.pdmodel.PDPage
 import org.apache.pdfbox.rendering.ImageType.RGB
@@ -10,6 +9,7 @@ import org.gotson.komga.domain.model.MediaContainerEntry
 import org.gotson.komga.domain.model.MediaType
 import org.gotson.komga.domain.model.TypedBytes
 import org.gotson.komga.infrastructure.image.ImageType
+import org.gotson.komga.infrastructure.mediacontainer.BookFileReader
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.stereotype.Service
 import java.io.ByteArrayOutputStream
@@ -23,12 +23,13 @@ class PdfExtractor(
   private val imageType: ImageType,
   @Qualifier("pdfResolution")
   private val resolution: Float,
+  private val bookFileReader: BookFileReader,
 ) {
   fun getPages(
     path: Path,
     analyzeDimensions: Boolean,
   ): List<MediaContainerEntry> =
-    Loader.loadPDF(path.toFile()).use { pdf ->
+    bookFileReader.openPdf(path).use { pdf ->
       (0 until pdf.numberOfPages).map { index ->
         val page = pdf.getPage(index)
         val dimension = if (analyzeDimensions) Dimension(page.cropBox.width.roundToInt(), page.cropBox.height.roundToInt()) else null
@@ -40,7 +41,7 @@ class PdfExtractor(
     path: Path,
     pageNumber: Int,
   ): TypedBytes {
-    Loader.loadPDF(path.toFile()).use { pdf ->
+    bookFileReader.openPdf(path).use { pdf ->
       val page = pdf.getPage(pageNumber - 1)
       val image = PDFRenderer(pdf).renderImage(pageNumber - 1, page.getScale(), RGB)
       val bytes =
@@ -56,7 +57,7 @@ class PdfExtractor(
     path: Path,
     pageNumber: Int,
   ): TypedBytes {
-    Loader.loadPDF(path.toFile()).use { pdf ->
+    bookFileReader.openPdf(path).use { pdf ->
       val bytes =
         ByteArrayOutputStream().use { out ->
           PageExtractor(pdf, pageNumber, pageNumber).extract().save(out)

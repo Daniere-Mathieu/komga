@@ -2,14 +2,17 @@ package org.gotson.komga.infrastructure.koreader
 
 import com.appmattus.crypto.Algorithm
 import io.github.oshai.kotlinlogging.KotlinLogging
+import org.gotson.komga.infrastructure.encryption.readFully
+import org.gotson.komga.infrastructure.mediacontainer.BookFileReader
 import org.springframework.stereotype.Component
-import java.io.RandomAccessFile
 import java.nio.file.Path
 
 private val logger = KotlinLogging.logger {}
 
 @Component
-class KoreaderHasher {
+class KoreaderHasher(
+  private val bookFileReader: BookFileReader,
+) {
   fun computeHash(path: Path): String {
     logger.debug { "Koreader hashing: $path" }
 
@@ -24,13 +27,13 @@ class KoreaderHasher {
     val size = 1024
     val digest = Algorithm.MD5.createDigest()
 
-    val file = RandomAccessFile(path.toFile(), "r")
-
-    val buffer = ByteArray(size)
-    (-1..10).forEach {
-      file.seek(step shl (2 * it))
-      val size = file.read(buffer)
-      if (size > 0) digest.update(buffer, 0, size)
+    bookFileReader.openChannel(path).use { channel ->
+      val buffer = ByteArray(size)
+      (-1..10).forEach {
+        channel.position(step shl (2 * it))
+        val size = channel.readFully(buffer)
+        if (size > 0) digest.update(buffer, 0, size)
+      }
     }
 
     return digest.digest().toHexString()

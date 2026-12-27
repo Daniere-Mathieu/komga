@@ -2095,6 +2095,10 @@
     "defaultMessage": "Error while getting EPUB positions",
     "description": "Error code: ERR_1039"
   },
+  "app.error.ERR_1040": {
+    "defaultMessage": "Book is encrypted and cannot be decrypted",
+    "description": "Error code: ERR_1040"
+  },
   "app.user-create-dialog.all_libraries": {
     "defaultMessage": "All libraries",
     "description": "User creation/edit dialog: Shared Libraries field, value shown when user has access to all libraries"

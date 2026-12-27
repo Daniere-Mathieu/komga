@@ -23,13 +23,13 @@ import org.gotson.komga.domain.persistence.SeriesMetadataRepository
 import org.gotson.komga.domain.service.BookAnalyzer
 import org.gotson.komga.domain.service.BookLifecycle
 import org.gotson.komga.infrastructure.image.ImageType
+import org.gotson.komga.infrastructure.mediacontainer.BookFileReader
 import org.gotson.komga.infrastructure.mediacontainer.ContentDetector
 import org.gotson.komga.infrastructure.openapi.OpenApiConfiguration
 import org.gotson.komga.infrastructure.security.KomgaPrincipal
 import org.gotson.komga.infrastructure.web.getMediaTypeOrDefault
 import org.gotson.komga.interfaces.api.dto.MEDIATYPE_PROGRESSION_JSON_VALUE
 import org.gotson.komga.interfaces.api.persistence.BookDtoRepository
-import org.springframework.core.io.FileSystemResource
 import org.springframework.http.ContentDisposition
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
@@ -69,6 +69,7 @@ class CommonBookController(
   private val contentRestrictionChecker: ContentRestrictionChecker,
   private val contentDetector: ContentDetector,
   private val readProgressRepository: ReadProgressRepository,
+  private val bookFileReader: BookFileReader,
 ) {
   fun getWebPubManifestInternal(
     principal: KomgaPrincipal,
@@ -341,8 +342,8 @@ class CommonBookController(
       contentRestrictionChecker.checkContentRestrictionBook(principal.user, book)
       try {
         val media = mediaRepository.findById(book.id)
-        with(FileSystemResource(book.path)) {
-          if (!exists()) throw FileNotFoundException(path)
+        with(bookFileReader.getResource(book.path)) {
+          if (!exists()) throw FileNotFoundException(book.path.toString())
           val stream =
             StreamingResponseBody { os: OutputStream ->
               this.inputStream.use {

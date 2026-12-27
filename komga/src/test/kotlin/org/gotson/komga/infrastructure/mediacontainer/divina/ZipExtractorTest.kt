@@ -5,13 +5,14 @@ import org.assertj.core.api.Assertions.assertThat
 import org.gotson.komga.domain.model.Dimension
 import org.gotson.komga.infrastructure.image.ImageAnalyzer
 import org.gotson.komga.infrastructure.mediacontainer.ContentDetector
+import org.gotson.komga.infrastructure.mediacontainer.bookFileReader
 import org.junit.jupiter.api.Test
 import org.springframework.core.io.ClassPathResource
 
 class ZipExtractorTest {
-  private val contentDetector = ContentDetector(TikaConfig())
+  private val contentDetector = ContentDetector(TikaConfig(), bookFileReader())
   private val imageAnalyzer = ImageAnalyzer()
-  private val zipExtractor = ZipExtractor(contentDetector, imageAnalyzer)
+  private val zipExtractor = ZipExtractor(contentDetector, imageAnalyzer, bookFileReader())
 
   @Test
   fun `given zip file when parsing for entries then returns all images`() {

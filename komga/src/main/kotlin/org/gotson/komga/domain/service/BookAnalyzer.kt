@@ -2,6 +2,7 @@ package org.gotson.komga.domain.service
 
 import io.github.oshai.kotlinlogging.KotlinLogging
 import org.gotson.komga.domain.model.Book
+import org.gotson.komga.domain.model.BookEncryptionException
 import org.gotson.komga.domain.model.BookPage
 import org.gotson.komga.domain.model.BookWithMedia
 import org.gotson.komga.domain.model.Dimension
@@ -20,6 +21,7 @@ import org.gotson.komga.infrastructure.hash.Hasher
 import org.gotson.komga.infrastructure.image.ImageAnalyzer
 import org.gotson.komga.infrastructure.image.ImageConverter
 import org.gotson.komga.infrastructure.image.ImageType
+import org.gotson.komga.infrastructure.mediacontainer.BookFileReader
 import org.gotson.komga.infrastructure.mediacontainer.ContentDetector
 import org.gotson.komga.infrastructure.mediacontainer.divina.DivinaExtractor
 import org.gotson.komga.infrastructure.mediacontainer.epub.EpubExtractor
@@ -51,6 +53,7 @@ class BookAnalyzer(
   private val thumbnailType: ImageType,
   @Qualifier("pdfImageType")
   private val pdfImageType: ImageType,
+  private val bookFileReader: BookFileReader,
 ) {
   val divinaExtractors =
     extractors
@@ -89,6 +92,9 @@ class BookAnalyzer(
     } catch (ex: NoSuchFileException) {
       logger.error(ex) { "Error while analyzing book: $book" }
       Media(status = Media.Status.ERROR, comment = "ERR_1018")
+    } catch (ex: BookEncryptionException) {
+      logger.error(ex) { "Error while analyzing book: $book" }
+      Media(status = Media.Status.ERROR, comment = ex.code)
     } catch (ex: Exception) {
       logger.error(ex) { "Error while analyzing book: $book" }
       Media(status = Media.Status.ERROR, comment = "ERR_1005")
@@ -144,7 +150,7 @@ class BookAnalyzer(
     book: Book,
     analyzeDimensions: Boolean,
   ): Media {
-    book.path.epub { epub ->
+    bookFileReader.epub(book.path) { epub ->
       val (resources, missingResources) = epubExtractor.getResources(epub).partition { it.fileSize != null }
       val isKepub = epubExtractor.isKepub(epub, resources)
 

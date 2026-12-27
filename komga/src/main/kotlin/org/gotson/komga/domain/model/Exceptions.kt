@@ -28,6 +28,11 @@ class ImageConversionException(
   code: String = "",
 ) : CodedException(message, code)
 
+class BookEncryptionException(
+  message: String,
+  code: String = "ERR_1040",
+) : CodedException(message, code)
+
 class DirectoryNotFoundException(
   message: String,
   code: String = "",

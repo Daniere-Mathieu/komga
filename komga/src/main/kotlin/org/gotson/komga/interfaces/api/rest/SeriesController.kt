@@ -42,6 +42,7 @@ import org.gotson.komga.domain.persistence.ThumbnailSeriesRepository
 import org.gotson.komga.domain.service.BookLifecycle
 import org.gotson.komga.domain.service.SeriesLifecycle
 import org.gotson.komga.infrastructure.image.ImageAnalyzer
+import org.gotson.komga.infrastructure.mediacontainer.BookFileReader
 import org.gotson.komga.infrastructure.mediacontainer.ContentDetector
 import org.gotson.komga.infrastructure.openapi.AuthorsAsQueryParam
 import org.gotson.komga.infrastructure.openapi.OpenApiConfiguration
@@ -65,7 +66,6 @@ import org.gotson.komga.interfaces.api.rest.dto.ThumbnailSeriesDto
 import org.gotson.komga.interfaces.api.rest.dto.restrictUrl
 import org.gotson.komga.interfaces.api.rest.dto.toDto
 import org.springframework.context.ApplicationEventPublisher
-import org.springframework.core.io.FileSystemResource
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Pageable
@@ -118,6 +118,7 @@ class SeriesController(
   private val imageAnalyzer: ImageAnalyzer,
   private val thumbnailsSeriesRepository: ThumbnailSeriesRepository,
   private val contentRestrictionChecker: ContentRestrictionChecker,
+  private val bookFileReader: BookFileReader,
 ) {
   @Operation(summary = "List series", description = "Use POST /api/v1/series/list instead. Deprecated since 1.19.0.", tags = [OpenApiConfiguration.TagNames.SERIES, OpenApiConfiguration.TagNames.DEPRECATED])
   @Deprecated("use /v1/series/list instead")
@@ -819,13 +820,13 @@ class SeriesController(
           zipStream.setLevel(Deflater.NO_COMPRESSION)
           zipStream.setUseZip64(Zip64Mode.Always)
           books.forEach { book ->
-            val file = FileSystemResource(book.path)
+            val file = bookFileReader.getResource(book.path)
             if (!file.exists()) {
-              logger.warn { "Book file not found, skipping archive entry: ${file.path}" }
+              logger.warn { "Book file not found, skipping archive entry: ${book.path}" }
               return@forEach
             }
 
-            logger.debug { "Adding file to zip archive: ${file.path}" }
+            logger.debug { "Adding file to zip archive: ${book.path}" }
             file.inputStream.use {
               zipStream.putArchiveEntry(ZipArchiveEntry(file.filename))
               IOUtils.copyLarge(it, zipStream, ByteArray(8192))

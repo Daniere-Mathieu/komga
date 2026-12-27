@@ -176,4 +176,9 @@ export const errorCodeMessages: Record<string, MessageDescriptor> = {
     defaultMessage: 'Error while getting EPUB positions',
     id: 'app.error.ERR_1039',
   }),
+  ERR_1040: defineMessage({
+    description: 'Error code: ERR_1040',
+    defaultMessage: 'Book is encrypted and cannot be decrypted',
+    id: 'app.error.ERR_1040',
+  }),
 }

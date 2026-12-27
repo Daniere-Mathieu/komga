@@ -19,6 +19,7 @@ import org.gotson.komga.domain.persistence.BookRepository
 import org.gotson.komga.domain.persistence.HistoricalEventRepository
 import org.gotson.komga.domain.persistence.LibraryRepository
 import org.gotson.komga.domain.persistence.MediaRepository
+import org.gotson.komga.infrastructure.mediacontainer.BookFileReader
 import org.gotson.komga.language.notEquals
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
@@ -42,6 +43,7 @@ const val CBZ_EXTENSION = "cbz"
 class BookConverter(
   private val bookAnalyzer: BookAnalyzer,
   private val fileSystemScanner: FileSystemScanner,
+  private val bookFileReader: BookFileReader,
   private val bookRepository: BookRepository,
   private val mediaRepository: MediaRepository,
   private val libraryRepository: LibraryRepository,
@@ -75,6 +77,10 @@ class BookConverter(
 
     if (failedConversions.contains(book.id))
       return logger.info { "Book conversion already failed before, skipping" }
+
+    // the converted file would not be encrypted
+    if (bookFileReader.isEncrypted(book.path))
+      return logger.info { "Conversion of encrypted books is not supported, skipping: ${book.path}" }
 
     fileSystemScanner.scanFile(book.path)?.let { scannedBook ->
       if (scannedBook.fileLastModified.notEquals(book.fileLastModified))

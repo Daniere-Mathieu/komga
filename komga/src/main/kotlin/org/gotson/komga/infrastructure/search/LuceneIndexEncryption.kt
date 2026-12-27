@@ -2,12 +2,11 @@ package org.gotson.komga.infrastructure.search
 
 import io.github.oshai.kotlinlogging.KotlinLogging
 import org.apache.lucene.index.IndexFileNames
+import org.gotson.komga.infrastructure.encryption.KeyDerivation
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 import java.security.SecureRandom
-import javax.crypto.SecretKeyFactory
-import javax.crypto.spec.PBEKeySpec
 import kotlin.io.path.createDirectories
 import kotlin.io.path.deleteExisting
 import kotlin.io.path.deleteIfExists
@@ -31,7 +30,6 @@ private val logger = KotlinLogging.logger {}
 object LuceneIndexEncryption {
   const val METADATA_FILE = "komga-encryption"
 
-  private const val ITERATIONS = 210_000
   private const val SALT_SIZE = 32
   private const val KEY_SIZE = 32
   private const val VERIFIER_SIZE = 32
@@ -80,11 +78,7 @@ object LuceneIndexEncryption {
     passphrase: String,
     salt: ByteArray,
   ): Pair<ByteArray, ByteArray> {
-    val derived =
-      SecretKeyFactory
-        .getInstance("PBKDF2WithHmacSHA512")
-        .generateSecret(PBEKeySpec(passphrase.toCharArray(), salt, ITERATIONS, (KEY_SIZE + VERIFIER_SIZE) * 8))
-        .encoded
+    val derived = KeyDerivation.derive(passphrase, salt, KEY_SIZE + VERIFIER_SIZE)
     return derived.copyOfRange(0, KEY_SIZE) to derived.copyOfRange(KEY_SIZE, derived.size)
   }
 

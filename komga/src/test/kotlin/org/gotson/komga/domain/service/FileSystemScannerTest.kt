@@ -6,6 +6,7 @@ import org.apache.commons.io.FilenameUtils
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.catchThrowable
 import org.gotson.komga.domain.model.DirectoryNotFoundException
+import org.gotson.komga.infrastructure.mediacontainer.bookFileReader
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
@@ -15,7 +16,7 @@ import java.nio.file.Path
 import java.util.stream.Stream
 
 class FileSystemScannerTest {
-  private val scanner = FileSystemScanner(emptyList(), emptyList())
+  private val scanner = FileSystemScanner(emptyList(), emptyList(), bookFileReader())
 
   @Test
   fun `given unavailable root directory when scanning then throw exception`() {

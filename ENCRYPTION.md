@@ -8,7 +8,7 @@ Komga can encrypt the data it stores in its configuration directory. This is dis
 |-----------------------------------------------------------------------------------------------------|-----------|----------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Main database (users, API keys, metadata, read progress, thumbnails), tasks and sessions databases  | Yes       | [SQLCipher 4](https://www.zetetic.net/sqlcipher/design/) format: AES-256 and HMAC-SHA512. Includes the `-wal` files.                                     |
 | Search index                                                                                        | Yes       | AES-256-GCM. File names and sizes are visible.                                                                                                           |
-| **Your books, and their sidecars**                                                                  | **No**    | Use an encrypted filesystem.                                                                                                                             |
+| **Your books, and their sidecars**                                                                  | **No**    | Use an encrypted filesystem. See [Encrypted books](#encrypted-books).                                                                                    |
 | Log files                                                                                           | No        | They contain file paths and user emails. Set `logging.file.name` to a path on an encrypted filesystem.                                                   |
 | Temporary files                                                                                     | No        | Uploads and Kobo conversions are written to the temporary directory. Use `-Djava.io.tmpdir` to set it to a `tmpfs`, or to an encrypted filesystem.        |
 | `application.yml` and custom fonts                                                                  | No        | `application.yml` may contain OAuth2 client secrets.                                                                                                     |
@@ -68,3 +68,28 @@ Any tool compatible with SQLCipher 4 can open the databases using the default se
 PRAGMA key = 'your key';
 SELECT * FROM LIBRARY;
 ```
+
+## Encrypted books
+
+Komga does not encrypt books yet. This version can only read and recover books that are already encrypted, in preparation for a future version.
+
+- Each book is encrypted with AES-256-GCM, using a random key specific to the library. File names, dates and approximate sizes stay visible.
+- The library key is stored in the file `.komga-encryption` at the root of the library, encrypted with your encryption key. **Both are needed to read the books**, so include this file in your backups.
+- Books are decrypted in memory, the decrypted content is never written to disk by Komga.
+- Conversion to CBZ, removal of duplicate pages, and conversion to KEPUB are skipped for encrypted books.
+
+### Recovering books
+
+Encrypted books can be decrypted without starting Komga, and without its database:
+
+```bash
+KOMGA_ENCRYPTION_KEYFILE=/path/to/key java -jar komga.jar decrypt-books /path/to/library /path/to/destination
+```
+
+With Docker, mount the library, the destination and the key, then add `decrypt-books /source /destination` after the name of the image.
+
+- The source can be a library, any directory inside it, or a single book. It is never modified.
+- Files that already exist in the destination are skipped, so the command can be run again if interrupted.
+- Files that are not encrypted are not copied.
+- If `.komga-encryption` is not in the source or its parent directories, use `--library-key /path/to/.komga-encryption`.
+- The exit code is `0` if all the books were decrypted, `1` if some could not be, and `2` if the arguments or the key are invalid.
