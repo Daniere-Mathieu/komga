@@ -64,15 +64,13 @@ class BookFileWriter(
     target: Path,
     key: LibraryKey?,
   ): Path {
-    // the name is always the same for a target, so that a file left by an interruption is replaced by the next attempt
-    val temporaryFile = target.resolveSibling(".${UUID.nameUUIDFromBytes(target.name.toByteArray())}.komga-partial")
+    val temporaryFile = getTemporaryFile(target)
     try {
       val sourceDigest = MessageDigest.getInstance("SHA-256")
       DigestInputStream(bookFileReader.openStream(source), sourceDigest).use { input ->
         openStream(temporaryFile, key).use { input.copyTo(it, BUFFER_SIZE) }
       }
-      // make sure that everything is on the disk
-      FileChannel.open(temporaryFile, StandardOpenOption.WRITE).use { it.force(true) }
+      flushToDisk(temporaryFile)
 
       val copyDigest = MessageDigest.getInstance("SHA-256")
       DigestInputStream(key?.let { Channels.newInputStream(it.open(temporaryFile)) } ?: temporaryFile.inputStream(), copyDigest).use { it.readAll() }
@@ -82,6 +80,35 @@ class BookFileWriter(
       temporaryFile.deleteIfExists()
       throw e
     }
+  }
+
+  /**
+   * Writes the [content] to a temporary file next to the [target], encrypted with the [key], or not encrypted if it is null.
+   * The temporary file is ignored by library scans.
+   */
+  fun writeToTemporaryFile(
+    content: InputStream,
+    target: Path,
+    key: LibraryKey?,
+  ): Path {
+    val temporaryFile = getTemporaryFile(target)
+    try {
+      openStream(temporaryFile, key).use { content.copyTo(it, BUFFER_SIZE) }
+      flushToDisk(temporaryFile)
+      return temporaryFile
+    } catch (e: Exception) {
+      temporaryFile.deleteIfExists()
+      throw e
+    }
+  }
+
+  /**
+   * The name is always the same for a [target], so that a file left by an interruption is replaced by the next attempt
+   */
+  private fun getTemporaryFile(target: Path): Path = target.resolveSibling(".${UUID.nameUUIDFromBytes(target.name.toByteArray())}.komga-partial")
+
+  private fun flushToDisk(file: Path) {
+    FileChannel.open(file, StandardOpenOption.WRITE).use { it.force(true) }
   }
 
   /**

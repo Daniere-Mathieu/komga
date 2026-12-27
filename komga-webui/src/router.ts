@@ -274,6 +274,12 @@ const router = new Router({
           component: () => import(/* webpackChunkName: "import-books" */ './views/ImportBooks.vue'),
         },
         {
+          path: '/import/upload',
+          name: 'import-upload',
+          beforeEnter: adminGuard,
+          component: () => import(/* webpackChunkName: "import-upload" */ './views/UploadBooks.vue'),
+        },
+        {
           path: '/import/readlist',
           name: 'import-readlist',
           beforeEnter: adminGuard,

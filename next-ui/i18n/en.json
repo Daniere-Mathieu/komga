@@ -387,6 +387,10 @@
     "defaultMessage": "Go to next series within collection",
     "description": "Navigation within collection: next button tootlip"
   },
+  "5ab1Ki": {
+    "defaultMessage": "Upload",
+    "description": "Upload books view: upload button"
+  },
   "5b2A0u": {
     "defaultMessage": "You will be redirected to the home page",
     "description": "Page not found view: error message subtitle"
@@ -803,6 +807,10 @@
     "defaultMessage": "Restore defaults",
     "description": "Reorder sections: restore defaults button"
   },
+  "Dr1ARJ": {
+    "defaultMessage": "The file is larger than what the reverse proxy allows",
+    "description": "Upload books view: error message when a reverse proxy refuses a large file"
+  },
   "Dsytsl": {
     "defaultMessage": "Exclude from (inclusive)",
     "description": "User creation/edit dialog: Age restriction field - exclude from"
@@ -1147,9 +1155,21 @@
     "defaultMessage": "Age restriction",
     "description": "User creation/edit dialog: Age restriction section header"
   },
+  "KRaqIG": {
+    "defaultMessage": "Library",
+    "description": "Upload books view: library field label"
+  },
   "KTifVk": {
     "defaultMessage": "All notable entities",
     "description": "Notable entity filter: any kind"
+  },
+  "KWMZeG": {
+    "defaultMessage": "Uploaded",
+    "description": "Upload books view: label of the icon shown when a file was uploaded"
+  },
+  "KdfsIU": {
+    "defaultMessage": "Existing series",
+    "description": "Upload books view: destination, existing series"
   },
   "Kie8HQ": {
     "defaultMessage": "Book",
@@ -1279,6 +1299,10 @@
     "defaultMessage": "Delete book files",
     "description": "Book delete dialog: title"
   },
+  "Njf3Ly": {
+    "defaultMessage": "Select series",
+    "description": "Upload books view: select series button"
+  },
   "No9Upl": {
     "defaultMessage": "Title",
     "description": "Form edit series: General - series title"
@@ -1367,6 +1391,10 @@
     "defaultMessage": "Required for detecting duplicate pages",
     "description": "Form add/edit library: Options - hash pages - information tooltip"
   },
+  "PmbQEz": {
+    "defaultMessage": "Books are still being uploaded. Leave and cancel the upload?",
+    "description": "Upload books view: confirmation when leaving the page during an upload"
+  },
   "Po0Z4Z": {
     "defaultMessage": "Read list",
     "description": "Read list bottom sheet, subtitle"
@@ -1398,6 +1426,10 @@
   "QM5+gW": {
     "defaultMessage": "Delete count",
     "description": "Known Duplicate Page Table header: delete count"
+  },
+  "QRQi7N": {
+    "defaultMessage": "Remove",
+    "description": "Upload books view: label of the button to remove a file from the list"
   },
   "Qxij/I": {
     "defaultMessage": "Deleted page",
@@ -1434,6 +1466,10 @@
   "RTNaxB": {
     "defaultMessage": "Expand sidebar",
     "description": "Sidebar button: tooltip expand"
+  },
+  "RTVlzp": {
+    "defaultMessage": "Cancel",
+    "description": "Upload books view: cancel button"
   },
   "RcbD73": {
     "defaultMessage": "Book {number}",
@@ -2139,6 +2175,18 @@
     "defaultMessage": "Cannot import encrypted book to an unencrypted library",
     "description": "Error code: ERR_1042"
   },
+  "app.error.ERR_1043": {
+    "defaultMessage": "File type not supported",
+    "description": "Error code: ERR_1043"
+  },
+  "app.error.ERR_1044": {
+    "defaultMessage": "Invalid file name, folder or series",
+    "description": "Error code: ERR_1044"
+  },
+  "app.error.ERR_1045": {
+    "defaultMessage": "File could not be written in the library",
+    "description": "Error code: ERR_1045"
+  },
   "app.user-create-dialog.all_libraries": {
     "defaultMessage": "All libraries",
     "description": "User creation/edit dialog: Shared Libraries field, value shown when user has access to all libraries"
@@ -2202,6 +2250,10 @@
   "bqoEfm": {
     "defaultMessage": "Hash book pages",
     "description": "Task name: HashBookPages"
+  },
+  "br5JD9": {
+    "defaultMessage": "New series",
+    "description": "Upload books view: destination, new series"
   },
   "bzY8FH": {
     "defaultMessage": "Search",
@@ -2330,6 +2382,10 @@
   "dto0D+": {
     "defaultMessage": "Organize",
     "description": "Generic action: edit elements"
+  },
+  "durQsE": {
+    "defaultMessage": "Series folder",
+    "description": "Upload books view: folder field label"
   },
   "dx9s7S": {
     "defaultMessage": "Created",
@@ -2626,6 +2682,10 @@
   "foSDIW": {
     "defaultMessage": "Deep scan",
     "description": "Library menu: manage > deep scan"
+  },
+  "fpfUOK": {
+    "defaultMessage": "The folder is created in the library if it does not exist",
+    "description": "Upload books view: folder field hint"
   },
   "fv/wnj": {
     "defaultMessage": "Existing files will be replaced by encrypted ones that other programs cannot open. Back up your books and your encryption key first: if the key is lost, the books are lost.",
@@ -3123,6 +3183,10 @@
     "defaultMessage": "Books",
     "description": "Library navigation: books"
   },
+  "pUtkhZ": {
+    "defaultMessage": "Upload",
+    "description": "Drawer menu for Import > Upload"
+  },
   "phzvRy": {
     "defaultMessage": "Library",
     "description": "Filter panel: Library"
@@ -3391,6 +3455,10 @@
     "defaultMessage": "Discard the changes or undo your last deletion",
     "description": "Organize collection: empty state text - empty list"
   },
+  "ttLYcE": {
+    "defaultMessage": "File type not supported",
+    "description": "Upload books view: error message when choosing an unsupported file type"
+  },
   "u23YLt": {
     "defaultMessage": "Undo",
     "description": "Poster card: action - undo"
@@ -3442,6 +3510,10 @@
   "uwFE74": {
     "defaultMessage": "Scan",
     "description": "Import books: scan button label"
+  },
+  "v3LnNn": {
+    "defaultMessage": "Drag and drop books here",
+    "description": "Upload books view: dropzone title"
   },
   "v3beFf": {
     "defaultMessage": "Must be a valid BCP 47 language code",
@@ -3590,6 +3662,10 @@
   "yaa8so": {
     "defaultMessage": "Scanner",
     "description": "Form add/edit library: Scanner"
+  },
+  "yce+7M": {
+    "defaultMessage": "The uploaded books are being added to the library",
+    "description": "Upload books view: message shown when files were uploaded"
   },
   "ycrpqO": {
     "defaultMessage": "Generate new API key",

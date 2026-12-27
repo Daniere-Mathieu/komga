@@ -1,14 +1,20 @@
 package org.gotson.komga.interfaces.api.rest
 
+import io.github.oshai.kotlinlogging.KotlinLogging
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.Parameter
+import io.swagger.v3.oas.annotations.media.Content
+import io.swagger.v3.oas.annotations.media.Schema
+import io.swagger.v3.oas.annotations.responses.ApiResponse
 import io.swagger.v3.oas.annotations.tags.Tag
+import jakarta.servlet.http.HttpServletRequest
 import jakarta.validation.Valid
 import org.gotson.komga.application.tasks.HIGHEST_PRIORITY
 import org.gotson.komga.application.tasks.HIGH_PRIORITY
 import org.gotson.komga.application.tasks.LOWEST_PRIORITY
 import org.gotson.komga.application.tasks.TaskEmitter
 import org.gotson.komga.domain.model.BookEncryptionException
+import org.gotson.komga.domain.model.CodedException
 import org.gotson.komga.domain.model.DirectoryNotFoundException
 import org.gotson.komga.domain.model.DuplicateNameException
 import org.gotson.komga.domain.model.Library
@@ -19,6 +25,7 @@ import org.gotson.komga.domain.model.SearchOperator
 import org.gotson.komga.domain.persistence.BookRepository
 import org.gotson.komga.domain.persistence.LibraryRepository
 import org.gotson.komga.domain.persistence.SeriesRepository
+import org.gotson.komga.domain.service.BookUploader
 import org.gotson.komga.domain.service.LibraryLifecycle
 import org.gotson.komga.infrastructure.openapi.OpenApiConfiguration
 import org.gotson.komga.infrastructure.security.KomgaPrincipal
@@ -46,6 +53,11 @@ import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.server.ResponseStatusException
 import java.io.FileNotFoundException
+import java.io.IOException
+import java.io.OutputStream
+import io.swagger.v3.oas.annotations.parameters.RequestBody as OASRequestBody
+
+private val logger = KotlinLogging.logger {}
 
 @RestController
 @RequestMapping("api/v1/libraries", produces = [MediaType.APPLICATION_JSON_VALUE])
@@ -56,6 +68,7 @@ class LibraryController(
   private val libraryRepository: LibraryRepository,
   private val bookRepository: BookRepository,
   private val seriesRepository: SeriesRepository,
+  private val bookUploader: BookUploader,
 ) {
   @GetMapping
   @Operation(
@@ -288,6 +301,53 @@ class LibraryController(
     libraryRepository.findByIdOrNull(libraryId)?.let { library ->
       taskEmitter.emptyTrash(library.id, HIGH_PRIORITY)
     } ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+  }
+
+  @PostMapping("{libraryId}/books", consumes = [MediaType.APPLICATION_OCTET_STREAM_VALUE])
+  @PreAuthorize("hasRole('ADMIN')")
+  @ResponseStatus(HttpStatus.ACCEPTED)
+  @Operation(
+    summary = "Upload a book to a library",
+    description = "The body of the request is the content of the file. The book is added to an existing series using `seriesId`, or to a folder at the root of the library using `folder`, which is created if necessary.",
+    requestBody = OASRequestBody(required = true, content = [Content(mediaType = MediaType.APPLICATION_OCTET_STREAM_VALUE, schema = Schema(type = "string", format = "binary"))]),
+  )
+  @ApiResponse(responseCode = "202", description = "Book uploaded, it will be added to the library in the background", content = [Content()])
+  @ApiResponse(responseCode = "409", description = "A file with the same name already exists", content = [Content()])
+  fun uploadBook(
+    @PathVariable libraryId: String,
+    @Parameter(description = "Name of the file, with its extension") @RequestParam fileName: String,
+    @RequestParam(required = false) seriesId: String?,
+    @RequestParam(required = false) folder: String?,
+    request: HttpServletRequest,
+  ) {
+    try {
+      val library = libraryRepository.findByIdOrNull(libraryId) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+      if ((seriesId == null) == (folder == null)) throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Either seriesId or folder must be set")
+      if (seriesId != null) {
+        val series = seriesRepository.findByIdOrNull(seriesId) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        bookUploader.uploadToSeries(library, series, fileName, request.inputStream)
+      } else if (folder != null) {
+        bookUploader.uploadToFolder(library, folder, fileName, request.inputStream)
+      }
+    } catch (e: CodedException) {
+      logger.warn { "Could not upload book: ${e.message}" }
+      discardContent(request)
+      throw ResponseStatusException(if (e.code == "ERR_1021") HttpStatus.CONFLICT else HttpStatus.BAD_REQUEST, e.code)
+    } catch (e: ResponseStatusException) {
+      discardContent(request)
+      throw e
+    }
+  }
+
+  /**
+   * Browsers can only get the response once the request is completely sent, they would report a network error otherwise.
+   */
+  private fun discardContent(request: HttpServletRequest) {
+    try {
+      request.inputStream.copyTo(OutputStream.nullOutputStream())
+    } catch (_: IOException) {
+      // the client is gone
+    }
   }
 
   @PostMapping("{libraryId}/decrypt-books")

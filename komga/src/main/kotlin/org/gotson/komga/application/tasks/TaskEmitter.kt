@@ -17,6 +17,7 @@ import org.gotson.komga.infrastructure.search.LuceneEntity
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.data.domain.Sort
 import org.springframework.stereotype.Service
+import java.nio.file.Path
 
 private val logger = KotlinLogging.logger {}
 
@@ -293,6 +294,14 @@ class TaskEmitter(
     priority: Int = DEFAULT_PRIORITY,
   ) {
     submitTask(Task.ImportBook(sourceFile, seriesId, copyMode, destinationName, upgradeBookId, priority))
+  }
+
+  fun addUploadedBook(
+    libraryId: String,
+    path: Path,
+    priority: Int = HIGH_PRIORITY,
+  ) {
+    submitTask(Task.AddUploadedBook(libraryId, path.toString(), priority))
   }
 
   fun rebuildIndex(

@@ -46,3 +46,6 @@
 | ERR_1040     | Book is encrypted and cannot be decrypted               |
 | ERR_1041     | Book cannot be encrypted                                |
 | ERR_1042     | Cannot import encrypted book to an unencrypted library  |
+| ERR_1043     | File type not supported                                 |
+| ERR_1044     | Invalid file name, folder or series                     |
+| ERR_1045     | File could not be written in the library                |

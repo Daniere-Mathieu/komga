@@ -28,6 +28,7 @@ Komga is a media server for your comics, mangas, BDs, magazines and eBooks.
 - Duplicate files detection
 - Duplicate pages detection and removal
 - Import books from outside your libraries directly into your series folder
+- Upload books from your browser to a library
 - Import ComicRack `cbl` read lists
 
 ## Installation

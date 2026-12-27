@@ -1,7 +1,7 @@
 <template>
   <label class="drop-zone" v-cloak @drop.prevent="dropHandler" @dragover.prevent>
-    <span class="file-input">{{ $t('common.choose_image') }}</span> - {{ $t('common.drag_drop') }}
-    <input ref="input" hidden aria-hidden="true" type="file" accept="image/*" multiple @change="dropHandler">
+    <span class="file-input">{{ label || $t('common.choose_image') }}</span> - {{ $t('common.drag_drop') }}
+    <input ref="input" hidden aria-hidden="true" type="file" :accept="accept" :disabled="disabled" multiple @change="dropHandler">
   </label>
 </template>
 
@@ -11,8 +11,23 @@ import {getFileFromUrl} from '@/functions/file'
 
 export default Vue.extend({
   name: 'DropZone',
+  props: {
+    accept: {
+      type: String,
+      default: 'image/*',
+    },
+    label: {
+      type: String,
+      default: '',
+    },
+    disabled: {
+      type: Boolean,
+      default: false,
+    },
+  },
   methods: {
     async dropHandler(event: Event) {
+      if (this.disabled) return
       if (event instanceof DragEvent && event.dataTransfer) {
         if (event.dataTransfer.files.length > 0)
           this.$emit('on-input-change', Array.from(event.dataTransfer.files))

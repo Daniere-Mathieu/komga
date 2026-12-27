@@ -101,3 +101,9 @@ export interface LibraryUpdateDto {
   analyzeDimensions: boolean,
   oneshotsDirectory: string,
 }
+
+export interface BookUploadDestination {
+  libraryId: string,
+  seriesId?: string,
+  folder?: string,
+}

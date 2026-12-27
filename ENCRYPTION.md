@@ -12,7 +12,7 @@ Komga can encrypt the data it stores in its configuration directory, and your bo
 | Local artwork and `series.json` stored next to your books                                           | Optional  | Same as your books.                                                                                                                                      |
 | Other files in your library folders                                                                 | No        | Use an encrypted filesystem.                                                                                                                             |
 | Log files                                                                                           | No        | They contain file paths and user emails. Set `logging.file.name` to a path on an encrypted filesystem.                                                   |
-| Temporary files                                                                                     | No        | Uploads and Kobo conversions are written to the temporary directory. Use `-Djava.io.tmpdir` to set it to a `tmpfs`, or to an encrypted filesystem.        |
+| Temporary files                                                                                     | No        | Uploaded images and Kobo conversions are written to the temporary directory. Use `-Djava.io.tmpdir` to set it to a `tmpfs`, or to an encrypted filesystem.        |
 | `application.yml` and custom fonts                                                                  | No        | `application.yml` may contain OAuth2 client secrets.                                                                                                     |
 
 If you need everything to be encrypted, use full disk encryption (LUKS, BitLocker, FileVault, ZFS native encryption…) instead of, or in addition to, this feature.
@@ -98,6 +98,7 @@ Existing books are encrypted one by one in the background, after other tasks. Bo
 - Other programs cannot open encrypted books. Books downloaded from Komga are not encrypted.
 - If another program writes a new artwork or `series.json`, it is encrypted after the next scan. Mylar cannot read an encrypted `series.json`.
 - Artwork that you upload in Komga is stored in the database, not in the library.
+- Books that you upload from the browser are encrypted while they are received, they are never written unencrypted on the server. Use HTTPS to also protect them on the network.
 - When importing with hardlinks, an encrypted copy is created instead. With hardlinks or copies, the original file is still there, and is not encrypted. With moves, the original is deleted once the encrypted book has been verified, but its content may still be recoverable from the disk.
 - Encrypted books cannot be converted to KEPUB for Kobo devices, they are sent as EPUB.
 - Books are decrypted in memory, the decrypted content is never written to disk by Komga.

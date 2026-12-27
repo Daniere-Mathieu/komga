@@ -12,6 +12,7 @@ import org.gotson.komga.domain.service.BookImporter
 import org.gotson.komga.domain.service.BookLifecycle
 import org.gotson.komga.domain.service.BookMetadataLifecycle
 import org.gotson.komga.domain.service.BookPageEditor
+import org.gotson.komga.domain.service.BookUploader
 import org.gotson.komga.domain.service.LibraryContentLifecycle
 import org.gotson.komga.domain.service.LocalArtworkLifecycle
 import org.gotson.komga.domain.service.PageHashLifecycle
@@ -40,6 +41,7 @@ class TaskHandler(
   private val seriesMetadataLifecycle: SeriesMetadataLifecycle,
   private val localArtworkLifecycle: LocalArtworkLifecycle,
   private val bookImporter: BookImporter,
+  private val bookUploader: BookUploader,
   private val bookConverter: BookConverter,
   private val bookPageEditor: BookPageEditor,
   private val bookEncryptor: BookEncryptor,
@@ -129,6 +131,11 @@ class TaskHandler(
               val importedBook = bookImporter.importBook(Paths.get(task.sourceFile), series, task.copyMode, task.destinationName, task.upgradeBookId)
               taskEmitter.analyzeBook(importedBook, priority = task.priority + 1)
             } ?: logger.warn { "Cannot execute task $task: Series does not exist" }
+
+          is Task.AddUploadedBook ->
+            libraryRepository.findByIdOrNull(task.libraryId)?.let { library ->
+              bookUploader.addToLibrary(library, Paths.get(task.path))?.let { taskEmitter.analyzeBook(it, priority = task.priority + 1) }
+            } ?: logger.warn { "Cannot execute task $task: Library does not exist" }
 
           is Task.ConvertBook ->
             bookRepository.findByIdOrNull(task.bookId)?.let { book ->

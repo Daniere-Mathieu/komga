@@ -3531,6 +3531,42 @@ export type LibraryAnalyzeResponses = {
     202: unknown;
 };
 
+export type UploadBookData = {
+    body: Blob | File;
+    path: {
+        libraryId: string;
+    };
+    query: {
+        /**
+         * Name of the file, with its extension
+         */
+        fileName: string;
+        seriesId?: string;
+        folder?: string;
+    };
+    url: '/api/v1/libraries/{libraryId}/books';
+};
+
+export type UploadBookErrors = {
+    /**
+     * Bad Request
+     */
+    400: ValidationErrorResponse;
+    /**
+     * A file with the same name already exists
+     */
+    409: unknown;
+};
+
+export type UploadBookError = UploadBookErrors[keyof UploadBookErrors];
+
+export type UploadBookResponses = {
+    /**
+     * Book uploaded, it will be added to the library in the background
+     */
+    202: unknown;
+};
+
 export type LibraryDecryptBooksData = {
     body?: never;
     path: {

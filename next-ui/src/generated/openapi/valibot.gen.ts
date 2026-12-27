@@ -2107,6 +2107,18 @@ export const vLibraryAnalyzePath = v.object({
     libraryId: v.string()
 });
 
+export const vUploadBookBody = v.string();
+
+export const vUploadBookPath = v.object({
+    libraryId: v.string()
+});
+
+export const vUploadBookQuery = v.object({
+    fileName: v.string(),
+    seriesId: v.optional(v.string()),
+    folder: v.optional(v.string())
+});
+
 export const vLibraryDecryptBooksPath = v.object({
     libraryId: v.string()
 });

@@ -47,6 +47,17 @@ class FileSystemScanner(
 
   private val sidecarBookPrefilter = sidecarBookConsumers.flatMap { it.getSidecarBookPrefilter() }
 
+  fun getBookExtensions(
+    scanCbx: Boolean,
+    scanPdf: Boolean,
+    scanEpub: Boolean,
+  ): List<String> =
+    buildList {
+      if (scanCbx) addAll(listOf("cbz", "zip", "cbr", "rar"))
+      if (scanPdf) add("pdf")
+      if (scanEpub) add("epub")
+    }
+
   fun scanRootFolder(
     root: Path,
     forceDirectoryModifiedTime: Boolean = false,
@@ -56,12 +67,7 @@ class FileSystemScanner(
     scanEpub: Boolean = true,
     directoryExclusions: Set<String> = emptySet(),
   ): ScanResult {
-    val scanForExtensions =
-      buildList {
-        if (scanCbx) addAll(listOf("cbz", "zip", "cbr", "rar"))
-        if (scanPdf) add("pdf")
-        if (scanEpub) add("epub")
-      }
+    val scanForExtensions = getBookExtensions(scanCbx, scanPdf, scanEpub)
     logger.info { "Scanning folder: $root" }
     logger.info { "Scan for extensions: $scanForExtensions" }
     logger.info { "Excluded directory patterns: $directoryExclusions" }

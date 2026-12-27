@@ -122,6 +122,13 @@ declare module 'vue-router/auto-routes' {
       Record<never, never>,
       | never
     >,
+    '/import/upload': RouteRecordInfo<
+      '/import/upload',
+      '/import/upload',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
     '/libraries/[viewId]': RouteRecordInfo<
       '/libraries/[viewId]',
       '/libraries/:viewId',
@@ -400,6 +407,14 @@ declare module 'vue-router/auto-routes' {
     'src/pages/import/readlist.vue': {
       routes:
         | '/import/readlist'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/pages/import/upload.vue': {
+      routes:
+        | '/import/upload'
       views:
         | never
       pathParamNames:

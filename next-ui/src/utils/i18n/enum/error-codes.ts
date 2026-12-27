@@ -191,4 +191,19 @@ export const errorCodeMessages: Record<string, MessageDescriptor> = {
     defaultMessage: 'Cannot import encrypted book to an unencrypted library',
     id: 'app.error.ERR_1042',
   }),
+  ERR_1043: defineMessage({
+    description: 'Error code: ERR_1043',
+    defaultMessage: 'File type not supported',
+    id: 'app.error.ERR_1043',
+  }),
+  ERR_1044: defineMessage({
+    description: 'Error code: ERR_1044',
+    defaultMessage: 'Invalid file name, folder or series',
+    id: 'app.error.ERR_1044',
+  }),
+  ERR_1045: defineMessage({
+    description: 'Error code: ERR_1045',
+    defaultMessage: 'File could not be written in the library',
+    id: 'app.error.ERR_1045',
+  }),
 }

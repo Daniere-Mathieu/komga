@@ -169,6 +169,16 @@ sealed class Task(
     override fun toString(): String = "ImportBook(sourceFile='$sourceFile', seriesId='$seriesId', copyMode=$copyMode, destinationName=$destinationName, upgradeBookId=$upgradeBookId, priority='$priority')"
   }
 
+  class AddUploadedBook(
+    val libraryId: String,
+    val path: String,
+    priority: Int = DEFAULT_PRIORITY,
+  ) : Task(priority, "UPLOAD_$libraryId") {
+    override val uniqueId: String = "ADD_UPLOADED_BOOK_$path"
+
+    override fun toString(): String = "AddUploadedBook(libraryId='$libraryId', path='$path', priority='$priority')"
+  }
+
   class ConvertBook(
     val bookId: String,
     priority: Int = DEFAULT_PRIORITY,

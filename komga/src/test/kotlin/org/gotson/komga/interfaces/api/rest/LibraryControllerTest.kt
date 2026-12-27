@@ -1,6 +1,8 @@
 package org.gotson.komga.interfaces.api.rest
 
+import com.ninjasquad.springmockk.MockkBean
 import org.assertj.core.api.Assertions.assertThat
+import org.gotson.komga.application.tasks.TaskEmitter
 import org.gotson.komga.domain.model.makeLibrary
 import org.gotson.komga.domain.persistence.LibraryRepository
 import org.hamcrest.Matchers
@@ -13,6 +15,7 @@ import org.junit.jupiter.api.io.TempDir
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc
 import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.core.io.ClassPathResource
 import org.springframework.http.MediaType
 import org.springframework.security.test.context.support.WithAnonymousUser
 import org.springframework.security.test.context.support.WithMockUser
@@ -22,6 +25,7 @@ import org.springframework.test.web.servlet.patch
 import org.springframework.test.web.servlet.post
 import java.nio.file.Path
 import kotlin.io.path.listDirectoryEntries
+import kotlin.io.path.name
 
 @SpringBootTest
 @AutoConfigureMockMvc(printOnlyOnFailure = false)
@@ -29,6 +33,10 @@ class LibraryControllerTest(
   @Autowired private val mockMvc: MockMvc,
   @Autowired private val libraryRepository: LibraryRepository,
 ) {
+  // tasks would run in the background while the libraries are deleted
+  @MockkBean(relaxed = true)
+  private lateinit var taskEmitter: TaskEmitter
+
   private val route = "/api/v1/libraries"
 
   private val library = makeLibrary(path = "file:/library1", id = "1")
@@ -236,6 +244,53 @@ class LibraryControllerTest(
     @WithMockCustomUser
     fun `given user without ADMIN role when decrypting books then return forbidden`() {
       mockMvc.post("$route/1/decrypt-books").andExpect { status { isForbidden() } }
+    }
+  }
+
+  @Nested
+  inner class Upload {
+    private fun upload(
+      vararg parameters: Pair<String, String>,
+      libraryId: String = "2",
+    ) = mockMvc.post("$route/$libraryId/books") {
+      parameters.forEach { (name, value) -> param(name, value) }
+      contentType = MediaType.APPLICATION_OCTET_STREAM
+      content = ClassPathResource("archives/zip.zip").contentAsByteArray
+    }
+
+    @Test
+    @WithMockCustomUser(roles = ["ADMIN"])
+    fun `given admin user when uploading books then they are written and errors are returned`(
+      @TempDir root: Path,
+    ) {
+      libraryRepository.insert(makeLibrary(url = root.toUri().toURL(), id = "2"))
+
+      upload("folder" to "Series: é", "fileName" to "book.cbz").andExpect { status { isAccepted() } }
+      assertThat(root.resolve("Series: é").listDirectoryEntries().map { it.name }).containsExactly("book.cbz")
+
+      upload("folder" to "Series: é", "fileName" to "book.cbz").andExpect {
+        status {
+          isConflict()
+          reason("ERR_1021")
+        }
+      }
+      upload("folder" to "..", "fileName" to "book.cbz").andExpect {
+        status {
+          isBadRequest()
+          reason("ERR_1044")
+        }
+      }
+      upload("fileName" to "book.cbz").andExpect { status { isBadRequest() } }
+      upload("folder" to "a", "seriesId" to "b", "fileName" to "book.cbz").andExpect { status { isBadRequest() } }
+      upload("seriesId" to "unknown", "fileName" to "book.cbz").andExpect { status { isNotFound() } }
+      upload("folder" to "a", "fileName" to "book.cbz", libraryId = "unknown").andExpect { status { isNotFound() } }
+      assertThat(root.listDirectoryEntries()).hasSize(1)
+    }
+
+    @Test
+    @WithMockCustomUser
+    fun `given user without ADMIN role when uploading then return forbidden`() {
+      upload("folder" to "Series", "fileName" to "book.cbz", libraryId = library.id).andExpect { status { isForbidden() } }
     }
   }
 }
