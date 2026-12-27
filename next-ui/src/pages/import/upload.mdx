@@ -1,0 +1,13 @@
+import { Canvas, Meta } from '@storybook/addon-docs/blocks'
+
+import * as Stories from './upload.stories'
+
+<Meta of={Stories} />
+
+# Upload Books
+
+Sends books from the browser to a library, either to an existing series, or to a new one.
+
+Files are uploaded one at a time. Files that failed stay in the list, and can be uploaded again.
+
+<Canvas of={Stories.Default} />

@@ -10,6 +10,7 @@ import LibraryDeletionWarning from '@/components/library/DeletionWarning.vue'
 import CreateEdit from '@/components/library/form/CreateEdit.vue'
 import {
   useAnalyzeLibrary,
+  useDecryptBooksLibrary,
   useDeleteLibrary,
   useEmptyTrashLibrary,
   useRefreshMetadataLibrary,
@@ -127,6 +128,7 @@ export function useLibraryActions(
 
   //region Update Library
   const { mutateAsync: mutateUpdateLibrary } = useUpdateLibrary()
+  const { mutateAsync: mutateDecryptBooks } = useDecryptBooksLibrary()
 
   function updateLibrary() {
     dialogConfirmEdit.value.dialogProps = {
@@ -162,9 +164,15 @@ export function useLibraryActions(
 
       setLoading(true)
 
-      const updatedLib = dialogConfirmEdit.value.record as LibraryDto
+      const { decryptBooks, ...updatedLib } = dialogConfirmEdit.value.record as LibraryDto & {
+        decryptBooks?: boolean
+      }
 
       mutateUpdateLibrary(updatedLib)
+        .then(async () => {
+          // only possible once encryption is disabled
+          if (decryptBooks && !updatedLib.encryptBooks) await mutateDecryptBooks(updatedLib.id)
+        })
         .then(() => {
           hideDialog()
           messagesStore.messages.push({

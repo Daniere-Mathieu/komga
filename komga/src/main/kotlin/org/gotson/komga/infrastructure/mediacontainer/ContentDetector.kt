@@ -11,6 +11,7 @@ import kotlin.io.path.name
 @Service
 class ContentDetector(
   private val tika: TikaConfig,
+  private val bookFileReader: BookFileReader,
 ) {
   fun detectMediaType(path: Path): String {
     val metadata =
@@ -18,7 +19,8 @@ class ContentDetector(
         it[Metadata.TIKA_MIME_FILE] = path.name
       }
 
-    return TikaInputStream.get(path).use {
+    val stream = if (bookFileReader.isEncrypted(path)) TikaInputStream.get(bookFileReader.openStream(path).buffered()) else TikaInputStream.get(path)
+    return stream.use {
       val mediaType = tika.detector.detect(it, metadata)
       mediaType.toString()
     }

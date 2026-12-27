@@ -7,10 +7,12 @@ import org.gotson.komga.domain.persistence.BookRepository
 import org.gotson.komga.domain.persistence.LibraryRepository
 import org.gotson.komga.domain.persistence.SeriesRepository
 import org.gotson.komga.domain.service.BookConverter
+import org.gotson.komga.domain.service.BookEncryptor
 import org.gotson.komga.domain.service.BookImporter
 import org.gotson.komga.domain.service.BookLifecycle
 import org.gotson.komga.domain.service.BookMetadataLifecycle
 import org.gotson.komga.domain.service.BookPageEditor
+import org.gotson.komga.domain.service.BookUploader
 import org.gotson.komga.domain.service.LibraryContentLifecycle
 import org.gotson.komga.domain.service.LocalArtworkLifecycle
 import org.gotson.komga.domain.service.PageHashLifecycle
@@ -39,8 +41,10 @@ class TaskHandler(
   private val seriesMetadataLifecycle: SeriesMetadataLifecycle,
   private val localArtworkLifecycle: LocalArtworkLifecycle,
   private val bookImporter: BookImporter,
+  private val bookUploader: BookUploader,
   private val bookConverter: BookConverter,
   private val bookPageEditor: BookPageEditor,
+  private val bookEncryptor: BookEncryptor,
   private val searchIndexLifecycle: SearchIndexLifecycle,
   private val pageHashLifecycle: PageHashLifecycle,
   private val meterRegistry: MeterRegistry,
@@ -56,6 +60,7 @@ class TaskHandler(
               taskEmitter.analyzeUnknownAndOutdatedBooks(library)
               taskEmitter.repairExtensions(library, LOW_PRIORITY)
               taskEmitter.findBooksToConvert(library, LOWEST_PRIORITY)
+              if (library.encryptBooks) taskEmitter.findBooksToEncrypt(library, LOWEST_PRIORITY)
               taskEmitter.findBooksWithMissingPageHash(library, LOWEST_PRIORITY)
               taskEmitter.findDuplicatePagesToDelete(library, LOWEST_PRIORITY)
               taskEmitter.hashBooksWithoutHash(library)
@@ -127,10 +132,47 @@ class TaskHandler(
               taskEmitter.analyzeBook(importedBook, priority = task.priority + 1)
             } ?: logger.warn { "Cannot execute task $task: Series does not exist" }
 
+          is Task.AddUploadedBook ->
+            libraryRepository.findByIdOrNull(task.libraryId)?.let { library ->
+              bookUploader.addToLibrary(library, Paths.get(task.path))?.let { taskEmitter.analyzeBook(it, priority = task.priority + 1) }
+            } ?: logger.warn { "Cannot execute task $task: Library does not exist" }
+
           is Task.ConvertBook ->
             bookRepository.findByIdOrNull(task.bookId)?.let { book ->
               bookConverter.convertToCbz(book)
             } ?: logger.warn { "Cannot execute task $task: Book does not exist" }
+
+          is Task.FindBooksToEncrypt ->
+            libraryRepository.findByIdOrNull(task.libraryId)?.let { library ->
+              taskEmitter.encryptBooks(bookEncryptor.getBooksToEncrypt(library), task.priority + 1)
+              if (library.encryptBooks) taskEmitter.encryptSidecars(library, task.priority + 1)
+            } ?: logger.warn { "Cannot execute task $task: Library does not exist" }
+
+          is Task.EncryptBook ->
+            bookRepository.findByIdOrNull(task.bookId)?.let { book ->
+              bookEncryptor.encryptBook(book)
+            } ?: logger.warn { "Cannot execute task $task: Book does not exist" }
+
+          is Task.FindBooksToDecrypt ->
+            libraryRepository.findByIdOrNull(task.libraryId)?.let { library ->
+              taskEmitter.decryptBooks(bookEncryptor.getBooksToDecrypt(library), task.priority + 1)
+              if (!library.encryptBooks) taskEmitter.decryptSidecars(library, task.priority + 1)
+            } ?: logger.warn { "Cannot execute task $task: Library does not exist" }
+
+          is Task.DecryptBook ->
+            bookRepository.findByIdOrNull(task.bookId)?.let { book ->
+              bookEncryptor.decryptBook(book)
+            } ?: logger.warn { "Cannot execute task $task: Book does not exist" }
+
+          is Task.EncryptSidecars ->
+            libraryRepository.findByIdOrNull(task.libraryId)?.let { library ->
+              bookEncryptor.encryptSidecars(library)
+            } ?: logger.warn { "Cannot execute task $task: Library does not exist" }
+
+          is Task.DecryptSidecars ->
+            libraryRepository.findByIdOrNull(task.libraryId)?.let { library ->
+              bookEncryptor.decryptSidecars(library)
+            } ?: logger.warn { "Cannot execute task $task: Library does not exist" }
 
           is Task.RepairExtension ->
             bookRepository.findByIdOrNull(task.bookId)?.let { book ->

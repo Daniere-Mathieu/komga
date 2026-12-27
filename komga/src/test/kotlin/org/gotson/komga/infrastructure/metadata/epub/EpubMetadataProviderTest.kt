@@ -10,6 +10,8 @@ import org.gotson.komga.domain.model.BookWithMedia
 import org.gotson.komga.domain.model.Media
 import org.gotson.komga.domain.model.SeriesMetadata
 import org.gotson.komga.domain.model.makeBook
+import org.gotson.komga.infrastructure.mediacontainer.BookFileReader
+import org.gotson.komga.infrastructure.mediacontainer.bookFileReader
 import org.gotson.komga.infrastructure.mediacontainer.epub.getPackageFileContent
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Nested
@@ -21,9 +23,9 @@ import java.time.LocalDate
 
 class EpubMetadataProviderTest {
   private val isbnValidator = ISBNValidator(true)
-  private val epubMetadataProvider = EpubMetadataProvider(isbnValidator)
+  private val epubMetadataProvider = EpubMetadataProvider(isbnValidator, bookFileReader())
 
-  private val epubMetadataProviderProper = EpubMetadataProvider(ISBNValidator(true))
+  private val epubMetadataProviderProper = EpubMetadataProvider(ISBNValidator(true), bookFileReader())
 
   private val book = makeBook("book")
   private val media =
@@ -34,7 +36,7 @@ class EpubMetadataProviderTest {
 
   @AfterEach
   fun cleanup() {
-    unmockkStatic(::getPackageFileContent)
+    unmockkStatic(BookFileReader::getPackageFileContent)
   }
 
   @Nested
@@ -48,8 +50,8 @@ class EpubMetadataProviderTest {
     )
     fun `given epub 3 opf when getting book metadata then metadata patch is valid`(opfFile: String) {
       val opf = ClassPathResource(opfFile)
-      mockkStatic(::getPackageFileContent)
-      every { getPackageFileContent(any()) } returns opf.file.readText()
+      mockkStatic(BookFileReader::getPackageFileContent)
+      every { any<BookFileReader>().getPackageFileContent(any()) } returns opf.file.readText()
 
       val patch = epubMetadataProvider.getBookMetadataFromBook(BookWithMedia(book, media))
 
@@ -70,8 +72,8 @@ class EpubMetadataProviderTest {
     @Test
     fun `given another epub 3 opf when getting book metadata then metadata patch is valid`() {
       val opf = ClassPathResource("epub/Die Drei 3.opf")
-      mockkStatic(::getPackageFileContent)
-      every { getPackageFileContent(any()) } returns opf.file.readText()
+      mockkStatic(BookFileReader::getPackageFileContent)
+      every { any<BookFileReader>().getPackageFileContent(any()) } returns opf.file.readText()
 
       val patch = epubMetadataProvider.getBookMetadataFromBook(BookWithMedia(book, media))
 
@@ -114,8 +116,8 @@ class EpubMetadataProviderTest {
     @Test
     fun `given epub 2 opf when getting book metadata then metadata patch is valid`() {
       val opf = ClassPathResource("epub/1979.opf")
-      mockkStatic(::getPackageFileContent)
-      every { getPackageFileContent(any()) } returns opf.file.readText()
+      mockkStatic(BookFileReader::getPackageFileContent)
+      every { any<BookFileReader>().getPackageFileContent(any()) } returns opf.file.readText()
 
       val patch = epubMetadataProvider.getBookMetadataFromBook(BookWithMedia(book, media))
 
@@ -145,8 +147,8 @@ class EpubMetadataProviderTest {
     )
     fun `given epub 3 opf when getting series metadata then metadata patch is valid`(opfFile: String) {
       val opf = ClassPathResource(opfFile)
-      mockkStatic(::getPackageFileContent)
-      every { getPackageFileContent(any()) } returns opf.file.readText()
+      mockkStatic(BookFileReader::getPackageFileContent)
+      every { any<BookFileReader>().getPackageFileContent(any()) } returns opf.file.readText()
 
       val patch = epubMetadataProvider.getSeriesMetadataFromBook(BookWithMedia(book, media), true)
 
@@ -163,8 +165,8 @@ class EpubMetadataProviderTest {
     @Test
     fun `given another epub 3 opf when getting series metadata then metadata patch is valid`() {
       val opf = ClassPathResource("epub/Die Drei 3.opf")
-      mockkStatic(::getPackageFileContent)
-      every { getPackageFileContent(any()) } returns opf.file.readText()
+      mockkStatic(BookFileReader::getPackageFileContent)
+      every { any<BookFileReader>().getPackageFileContent(any()) } returns opf.file.readText()
 
       val patch = epubMetadataProvider.getSeriesMetadataFromBook(BookWithMedia(book, media), true)
 
@@ -181,8 +183,8 @@ class EpubMetadataProviderTest {
     @Test
     fun `given epub 2 opf when getting series metadata then metadata patch is valid`() {
       val opf = ClassPathResource("epub/1979.opf")
-      mockkStatic(::getPackageFileContent)
-      every { getPackageFileContent(any()) } returns opf.file.readText()
+      mockkStatic(BookFileReader::getPackageFileContent)
+      every { any<BookFileReader>().getPackageFileContent(any()) } returns opf.file.readText()
 
       val patch = epubMetadataProvider.getSeriesMetadataFromBook(BookWithMedia(book, media), true)
 

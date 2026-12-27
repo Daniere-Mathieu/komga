@@ -17,6 +17,7 @@ import org.gotson.komga.infrastructure.search.LuceneEntity
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.data.domain.Sort
 import org.springframework.stereotype.Service
+import java.nio.file.Path
 
 private val logger = KotlinLogging.logger {}
 
@@ -105,6 +106,52 @@ class TaskEmitter(
     books
       .map { Task.ConvertBook(it.id, priority, it.seriesId) }
       .let { submitTasks(it) }
+  }
+
+  fun findBooksToEncrypt(
+    library: Library,
+    priority: Int = DEFAULT_PRIORITY,
+  ) {
+    submitTask(Task.FindBooksToEncrypt(library.id, priority))
+  }
+
+  fun encryptBooks(
+    books: Collection<Book>,
+    priority: Int = DEFAULT_PRIORITY,
+  ) {
+    books
+      .map { Task.EncryptBook(it.id, priority, it.seriesId) }
+      .let { submitTasks(it) }
+  }
+
+  fun findBooksToDecrypt(
+    library: Library,
+    priority: Int = DEFAULT_PRIORITY,
+  ) {
+    submitTask(Task.FindBooksToDecrypt(library.id, priority))
+  }
+
+  fun decryptBooks(
+    books: Collection<Book>,
+    priority: Int = DEFAULT_PRIORITY,
+  ) {
+    books
+      .map { Task.DecryptBook(it.id, priority, it.seriesId) }
+      .let { submitTasks(it) }
+  }
+
+  fun encryptSidecars(
+    library: Library,
+    priority: Int = DEFAULT_PRIORITY,
+  ) {
+    submitTask(Task.EncryptSidecars(library.id, priority))
+  }
+
+  fun decryptSidecars(
+    library: Library,
+    priority: Int = DEFAULT_PRIORITY,
+  ) {
+    submitTask(Task.DecryptSidecars(library.id, priority))
   }
 
   fun repairExtensions(
@@ -247,6 +294,14 @@ class TaskEmitter(
     priority: Int = DEFAULT_PRIORITY,
   ) {
     submitTask(Task.ImportBook(sourceFile, seriesId, copyMode, destinationName, upgradeBookId, priority))
+  }
+
+  fun addUploadedBook(
+    libraryId: String,
+    path: Path,
+    priority: Int = HIGH_PRIORITY,
+  ) {
+    submitTask(Task.AddUploadedBook(libraryId, path.toString(), priority))
   }
 
   fun rebuildIndex(

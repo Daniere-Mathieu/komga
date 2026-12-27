@@ -4,9 +4,11 @@ import {
   handleDeleteLibraryById,
   handleGetLibraries,
   handleUpdateLibraryById,
+  handleUploadBook,
 } from '@/generated/openapi/msw.gen'
 import {
   response200OK,
+  response202Empty,
   response204Empty,
   response400BadRequest,
   response404NotFound,
@@ -37,6 +39,7 @@ export const mockLibraries = [
     repairExtensions: false,
     convertToCbz: false,
     emptyTrashAfterScan: true,
+    encryptBooks: false,
     seriesCover: 'FIRST',
     hashFiles: true,
     hashPages: false,
@@ -69,6 +72,7 @@ export const mockLibraries = [
     repairExtensions: false,
     convertToCbz: false,
     emptyTrashAfterScan: true,
+    encryptBooks: false,
     seriesCover: 'FIRST_UNREAD_OR_FIRST',
     hashFiles: true,
     hashPages: false,
@@ -79,6 +83,7 @@ export const mockLibraries = [
 ]
 
 export const librariesHandlers = [
+  handleUploadBook(() => response202Empty()),
   handleGetLibraries(() => response200OK(mockLibraries)),
   handleAddLibrary(async ({ request }) => {
     const body = await request.json()

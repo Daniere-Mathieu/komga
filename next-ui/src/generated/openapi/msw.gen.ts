@@ -4,7 +4,7 @@
 
 import { type DefaultBodyType, http, type HttpHandler, HttpResponse, type HttpResponseResolver, type RequestHandlerOptions as RequestHandlerOptions2 } from 'msw';
 
-import type { AddLibraryData, AddLibraryResponses, AddUserData, AddUserResponses, AddUserUploadedBookThumbnailData, AddUserUploadedBookThumbnailResponses, AddUserUploadedCollectionThumbnailData, AddUserUploadedCollectionThumbnailResponses, AddUserUploadedReadListThumbnailData, AddUserUploadedReadListThumbnailResponses, AddUserUploadedSeriesThumbnailData, AddUserUploadedSeriesThumbnailResponses, AnalyzeTransientBookResponses, BookAnalyzeResponses, BookRefreshMetadataResponses, BooksRegenerateThumbnailsResponses, ClaimServerResponses, ClientOptions, ConvertHeaderSessionToCookieResponses, CreateApiKeyForCurrentUserData, CreateApiKeyForCurrentUserResponses, CreateCollectionData, CreateCollectionResponses, CreateOrUpdateKnownPageHashData, CreateOrUpdateKnownPageHashResponses, CreateReadListData, CreateReadListResponses, DeleteApiKeyByKeyIdResponses, DeleteBookFileResponses, DeleteBookReadProgressResponses, DeleteCollectionByIdResponses, DeleteDuplicatePagesByPageHashResponses, DeleteGlobalSettingsData, DeleteGlobalSettingsResponses, DeleteLibraryByIdResponses, DeleteReadListByIdResponses, DeleteSeriesFileResponses, DeleteSingleMatchByPageHashData, DeleteSingleMatchByPageHashResponses, DeleteSyncPointsForCurrentUserResponses, DeleteUserByIdResponses, DeleteUserSettingsData, DeleteUserSettingsResponses, DeleteUserUploadedBookThumbnailResponses, DeleteUserUploadedCollectionThumbnailResponses, DeleteUserUploadedReadListThumbnailResponses, DeleteUserUploadedSeriesThumbnailResponses, DownloadBookFile1Responses, DownloadBookFileResponses, DownloadReadListAsZipResponses, DownloadSeriesAsZipResponses, EmptyTaskQueueResponses, GetActuatorInfoResponses, GetAgeRatingsResponses, GetAnnouncementsResponses, GetApiKeysForCurrentUserResponses, GetAuthenticationActivityForCurrentUserResponses, GetAuthenticationActivityResponses, GetAuthorsNamesResponses, GetAuthorsResponses, GetAuthorsRolesResponses, GetBookByIdResponses, GetBookEpubResourceResponses, GetBookPageRawByNumberResponses, GetBookPagesResponses, GetBookPositionsResponses, GetBookProgressionResponses, GetBooksByReadListIdResponses, GetBooksData, GetBooksDuplicatesResponses, GetBookSiblingNextInReadListResponses, GetBookSiblingNextResponses, GetBookSiblingPreviousInReadListResponses, GetBookSiblingPreviousResponses, GetBooksLatestResponses, GetBooksOnDeckResponses, GetBooksResponses, GetBookThumbnailsResponses, GetBookWebPubManifestDivinaResponses, GetBookWebPubManifestEpubResponses, GetBookWebPubManifestPdfResponses, GetBookWebPubManifestResponses, GetClaimStatusResponses, GetCollectionByIdResponses, GetCollectionsBySeriesIdResponses, GetCollectionsResponses, GetCollectionThumbnailsResponses, GetCurrentUserResponses, GetDirectoryListingData, GetDirectoryListingResponses, GetFontFamilyAsCssResponses, GetFontFileResponses, GetFontsResponses, GetGenresResponses, GetGlobalSettingsResponses, GetHistoricalEventsResponses, GetKnownPageHashesResponses, GetLanguagesResponses, GetLatestAuthenticationActivityByUserIdResponses, GetLibrariesResponses, GetLibraryByIdResponses, GetMihonReadProgressByReadListIdResponses, GetMihonReadProgressBySeriesIdResponses, GetNotableEntitiesKindsResponses, GetNotableEntitiesNamesResponses, GetNotableEntitiesResponses, GetOAuth2ProvidersResponses, GetPageByTransientBookIdResponses, GetPageHashMatchesResponses, GetPublishersResponses, GetReadListByIdResponses, GetReadListsByBookIdResponses, GetReadListsResponses, GetReadListThumbnailsResponses, GetReleasesResponses, GetSeriesAlphabeticalGroupsData, GetSeriesAlphabeticalGroupsResponses, GetSeriesByCollectionIdResponses, GetSeriesByIdResponses, GetSeriesData, GetSeriesLatestResponses, GetSeriesNewResponses, GetSeriesReleaseYearsResponses, GetSeriesResponses, GetSeriesThumbnailsResponses, GetSeriesUpdatedResponses, GetServerSettingsResponses, GetSharingLabelsResponses, GetTagsResponses, GetUnknownPageHashesResponses, GetUserSettingsResponses, GetUsersResponses, ImportBooksData, ImportBooksResponses, LibraryAnalyzeResponses, LibraryEmptyTrashResponses, LibraryRefreshMetadataResponses, LibraryScanResponses, MarkAnnouncementsReadData, MarkAnnouncementsReadResponses, MarkBookReadProgressData, MarkBookReadProgressResponses, MarkBookThumbnailSelectedResponses, MarkCollectionThumbnailSelectedResponses, MarkReadListThumbnailSelectedResponses, MarkSeriesAsReadResponses, MarkSeriesAsUnreadResponses, MarkSeriesThumbnailSelectedResponses, MatchComicRackListData, MatchComicRackListResponses, PostLogout1Responses, PostLogoutResponses, SaveGlobalSettingData, SaveGlobalSettingResponses, SaveUserSettingData, SaveUserSettingResponses, ScanTransientBooksData, ScanTransientBooksResponses, SeriesAnalyzeResponses, SeriesRefreshMetadataResponses, UpdateBookMetadataByBatchData, UpdateBookMetadataByBatchResponses, UpdateBookMetadataData, UpdateBookMetadataResponses, UpdateBookProgressionData, UpdateBookProgressionResponses, UpdateCollectionByIdData, UpdateCollectionByIdResponses, UpdateLibraryByIdData, UpdateLibraryByIdResponses, UpdateMihonReadProgressByReadListIdData, UpdateMihonReadProgressByReadListIdResponses, UpdateMihonReadProgressBySeriesIdData, UpdateMihonReadProgressBySeriesIdResponses, UpdatePasswordByUserIdData, UpdatePasswordByUserIdResponses, UpdatePasswordForCurrentUserData, UpdatePasswordForCurrentUserResponses, UpdateReadListByIdData, UpdateReadListByIdResponses, UpdateSeriesMetadataData, UpdateSeriesMetadataResponses, UpdateServerSettingsData, UpdateServerSettingsResponses, UpdateUserByIdData, UpdateUserByIdResponses } from './types.gen';
+import type { AddLibraryData, AddLibraryResponses, AddUserData, AddUserResponses, AddUserUploadedBookThumbnailData, AddUserUploadedBookThumbnailResponses, AddUserUploadedCollectionThumbnailData, AddUserUploadedCollectionThumbnailResponses, AddUserUploadedReadListThumbnailData, AddUserUploadedReadListThumbnailResponses, AddUserUploadedSeriesThumbnailData, AddUserUploadedSeriesThumbnailResponses, AnalyzeTransientBookResponses, BookAnalyzeResponses, BookRefreshMetadataResponses, BooksRegenerateThumbnailsResponses, ClaimServerResponses, ClientOptions, ConvertHeaderSessionToCookieResponses, CreateApiKeyForCurrentUserData, CreateApiKeyForCurrentUserResponses, CreateCollectionData, CreateCollectionResponses, CreateOrUpdateKnownPageHashData, CreateOrUpdateKnownPageHashResponses, CreateReadListData, CreateReadListResponses, DeleteApiKeyByKeyIdResponses, DeleteBookFileResponses, DeleteBookReadProgressResponses, DeleteCollectionByIdResponses, DeleteDuplicatePagesByPageHashResponses, DeleteGlobalSettingsData, DeleteGlobalSettingsResponses, DeleteLibraryByIdResponses, DeleteReadListByIdResponses, DeleteSeriesFileResponses, DeleteSingleMatchByPageHashData, DeleteSingleMatchByPageHashResponses, DeleteSyncPointsForCurrentUserResponses, DeleteUserByIdResponses, DeleteUserSettingsData, DeleteUserSettingsResponses, DeleteUserUploadedBookThumbnailResponses, DeleteUserUploadedCollectionThumbnailResponses, DeleteUserUploadedReadListThumbnailResponses, DeleteUserUploadedSeriesThumbnailResponses, DownloadBookFile1Responses, DownloadBookFileResponses, DownloadReadListAsZipResponses, DownloadSeriesAsZipResponses, EmptyTaskQueueResponses, GetActuatorInfoResponses, GetAgeRatingsResponses, GetAnnouncementsResponses, GetApiKeysForCurrentUserResponses, GetAuthenticationActivityForCurrentUserResponses, GetAuthenticationActivityResponses, GetAuthorsNamesResponses, GetAuthorsResponses, GetAuthorsRolesResponses, GetBookByIdResponses, GetBookEpubResourceResponses, GetBookPageRawByNumberResponses, GetBookPagesResponses, GetBookPositionsResponses, GetBookProgressionResponses, GetBooksByReadListIdResponses, GetBooksData, GetBooksDuplicatesResponses, GetBookSiblingNextInReadListResponses, GetBookSiblingNextResponses, GetBookSiblingPreviousInReadListResponses, GetBookSiblingPreviousResponses, GetBooksLatestResponses, GetBooksOnDeckResponses, GetBooksResponses, GetBookThumbnailsResponses, GetBookWebPubManifestDivinaResponses, GetBookWebPubManifestEpubResponses, GetBookWebPubManifestPdfResponses, GetBookWebPubManifestResponses, GetClaimStatusResponses, GetCollectionByIdResponses, GetCollectionsBySeriesIdResponses, GetCollectionsResponses, GetCollectionThumbnailsResponses, GetCurrentUserResponses, GetDirectoryListingData, GetDirectoryListingResponses, GetFontFamilyAsCssResponses, GetFontFileResponses, GetFontsResponses, GetGenresResponses, GetGlobalSettingsResponses, GetHistoricalEventsResponses, GetKnownPageHashesResponses, GetLanguagesResponses, GetLatestAuthenticationActivityByUserIdResponses, GetLibrariesResponses, GetLibraryByIdResponses, GetMihonReadProgressByReadListIdResponses, GetMihonReadProgressBySeriesIdResponses, GetNotableEntitiesKindsResponses, GetNotableEntitiesNamesResponses, GetNotableEntitiesResponses, GetOAuth2ProvidersResponses, GetPageByTransientBookIdResponses, GetPageHashMatchesResponses, GetPublishersResponses, GetReadListByIdResponses, GetReadListsByBookIdResponses, GetReadListsResponses, GetReadListThumbnailsResponses, GetReleasesResponses, GetSeriesAlphabeticalGroupsData, GetSeriesAlphabeticalGroupsResponses, GetSeriesByCollectionIdResponses, GetSeriesByIdResponses, GetSeriesData, GetSeriesLatestResponses, GetSeriesNewResponses, GetSeriesReleaseYearsResponses, GetSeriesResponses, GetSeriesThumbnailsResponses, GetSeriesUpdatedResponses, GetServerSettingsResponses, GetSharingLabelsResponses, GetTagsResponses, GetUnknownPageHashesResponses, GetUserSettingsResponses, GetUsersResponses, ImportBooksData, ImportBooksResponses, LibraryAnalyzeResponses, LibraryDecryptBooksResponses, LibraryEmptyTrashResponses, LibraryRefreshMetadataResponses, LibraryScanResponses, MarkAnnouncementsReadData, MarkAnnouncementsReadResponses, MarkBookReadProgressData, MarkBookReadProgressResponses, MarkBookThumbnailSelectedResponses, MarkCollectionThumbnailSelectedResponses, MarkReadListThumbnailSelectedResponses, MarkSeriesAsReadResponses, MarkSeriesAsUnreadResponses, MarkSeriesThumbnailSelectedResponses, MatchComicRackListData, MatchComicRackListResponses, PostLogout1Responses, PostLogoutResponses, SaveGlobalSettingData, SaveGlobalSettingResponses, SaveUserSettingData, SaveUserSettingResponses, ScanTransientBooksData, ScanTransientBooksResponses, SeriesAnalyzeResponses, SeriesRefreshMetadataResponses, UpdateBookMetadataByBatchData, UpdateBookMetadataByBatchResponses, UpdateBookMetadataData, UpdateBookMetadataResponses, UpdateBookProgressionData, UpdateBookProgressionResponses, UpdateCollectionByIdData, UpdateCollectionByIdResponses, UpdateLibraryByIdData, UpdateLibraryByIdResponses, UpdateMihonReadProgressByReadListIdData, UpdateMihonReadProgressByReadListIdResponses, UpdateMihonReadProgressBySeriesIdData, UpdateMihonReadProgressBySeriesIdResponses, UpdatePasswordByUserIdData, UpdatePasswordByUserIdResponses, UpdatePasswordForCurrentUserData, UpdatePasswordForCurrentUserResponses, UpdateReadListByIdData, UpdateReadListByIdResponses, UpdateSeriesMetadataData, UpdateSeriesMetadataResponses, UpdateServerSettingsData, UpdateServerSettingsResponses, UpdateUserByIdData, UpdateUserByIdResponses, UploadBookData, UploadBookResponses } from './types.gen';
 
 export type RequestHandlerOptions = RequestHandlerOptions2 & {
     baseUrl?: ClientOptions['baseUrl'];
@@ -2190,6 +2190,68 @@ export function handleLibraryAnalyze(response?: HandleLibraryAnalyzeResponse | H
     return http.post<{
         libraryId: string;
     }, never>(`${options?.baseUrl ?? '*'}/api/v1/libraries/:libraryId/analyze`, info => {
+        if (typeof response === 'function') {
+            return response(info);
+        }
+        const body = response?.body;
+        if (body !== undefined) {
+            return new HttpResponse(body, { status: response?.status ?? 202 });
+        }
+        if (options?.responseFallback === 'passthrough') {
+            return;
+        }
+        return new Response('Not Implemented', {
+            status: 501,
+            statusText: 'Not Implemented'
+        });
+    }, options);
+}
+
+export type HandleUploadBookResponse = {
+    body: UploadBookResponses[202];
+    status?: 202;
+};
+
+/**
+ * Handler for the `POST /api/v1/libraries/{libraryId}/books` operation.
+ */
+export function handleUploadBook(response?: HandleUploadBookResponse | HttpResponseResolver<{
+    libraryId: string;
+}, UploadBookData['body']>, options?: RequestHandlerOptions): HttpHandler {
+    return http.post<{
+        libraryId: string;
+    }, UploadBookData['body']>(`${options?.baseUrl ?? '*'}/api/v1/libraries/:libraryId/books`, info => {
+        if (typeof response === 'function') {
+            return response(info);
+        }
+        const body = response?.body;
+        if (body !== undefined) {
+            return new HttpResponse(body, { status: response?.status ?? 202 });
+        }
+        if (options?.responseFallback === 'passthrough') {
+            return;
+        }
+        return new Response('Not Implemented', {
+            status: 501,
+            statusText: 'Not Implemented'
+        });
+    }, options);
+}
+
+export type HandleLibraryDecryptBooksResponse = {
+    body: LibraryDecryptBooksResponses[202];
+    status?: 202;
+};
+
+/**
+ * Handler for the `POST /api/v1/libraries/{libraryId}/decrypt-books` operation.
+ */
+export function handleLibraryDecryptBooks(response?: HandleLibraryDecryptBooksResponse | HttpResponseResolver<{
+    libraryId: string;
+}, never>, options?: RequestHandlerOptions): HttpHandler {
+    return http.post<{
+        libraryId: string;
+    }, never>(`${options?.baseUrl ?? '*'}/api/v1/libraries/:libraryId/decrypt-books`, info => {
         if (typeof response === 'function') {
             return response(info);
         }
@@ -5056,6 +5118,14 @@ export type MswHandlerFactories = {
      */
     libraryAnalyze: typeof handleLibraryAnalyze;
     /**
+     * Handler for the `POST /api/v1/libraries/{libraryId}/books` operation.
+     */
+    uploadBook: typeof handleUploadBook;
+    /**
+     * Handler for the `POST /api/v1/libraries/{libraryId}/decrypt-books` operation.
+     */
+    libraryDecryptBooks: typeof handleLibraryDecryptBooks;
+    /**
      * Handler for the `POST /api/v1/libraries/{libraryId}/empty-trash` operation.
      */
     libraryEmptyTrash: typeof handleLibraryEmptyTrash;
@@ -5493,6 +5563,8 @@ export function createMswHandlers(config: RequestHandlerOptions = {}): CreateMsw
         getLibraryById: wrap(handleGetLibraryById),
         updateLibraryById: wrap(handleUpdateLibraryById),
         libraryAnalyze: wrap(handleLibraryAnalyze),
+        uploadBook: wrap(handleUploadBook),
+        libraryDecryptBooks: wrap(handleLibraryDecryptBooks),
         libraryEmptyTrash: wrap(handleLibraryEmptyTrash),
         libraryRefreshMetadata: wrap(handleLibraryRefreshMetadata),
         libraryScan: wrap(handleLibraryScan),
@@ -5656,6 +5728,8 @@ export function createMswHandlers(config: RequestHandlerOptions = {}): CreateMsw
             invoke(pick.getCollectionThumbnails, overrides.getCollectionThumbnails),
             invoke(pick.addUserUploadedCollectionThumbnail, overrides.addUserUploadedCollectionThumbnail),
             invoke(pick.libraryAnalyze, overrides.libraryAnalyze),
+            invoke(pick.uploadBook, overrides.uploadBook),
+            invoke(pick.libraryDecryptBooks, overrides.libraryDecryptBooks),
             invoke(pick.libraryEmptyTrash, overrides.libraryEmptyTrash),
             invoke(pick.libraryScan, overrides.libraryScan),
             invoke(pick.deleteDuplicatePagesByPageHash, overrides.deleteDuplicatePagesByPageHash),

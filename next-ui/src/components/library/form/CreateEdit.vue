@@ -31,7 +31,10 @@
     </template>
 
     <template #[`item.3`]>
-      <LibraryFormStepOptions v-model="model" />
+      <LibraryFormStepOptions
+        v-model="model"
+        :was-encrypted="wasEncrypted"
+      />
     </template>
     <template #[`item.4`]>
       <LibraryFormStepMetadata v-model="model" />
@@ -84,6 +87,9 @@ const tabs = [
 const tabErrors = ref<Record<number, number>>({})
 
 const model = defineModel<LibraryCreationDto>({ required: true })
+// tabs are unmounted when switching between them, so the initial value is kept here
+const wasEncrypted = model.value.encryptBooks
+
 const submitFailed = defineModel<boolean>('submit-failed', { required: false })
 
 watch(submitFailed, (attempted) => {

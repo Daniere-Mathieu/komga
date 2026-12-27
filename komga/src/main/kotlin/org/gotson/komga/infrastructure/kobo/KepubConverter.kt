@@ -10,6 +10,7 @@ import org.gotson.komga.domain.model.MediaType
 import org.gotson.komga.domain.persistence.BookProjectionRepository
 import org.gotson.komga.infrastructure.configuration.KomgaSettingsProvider
 import org.gotson.komga.infrastructure.configuration.SettingChangedEvent
+import org.gotson.komga.infrastructure.mediacontainer.BookFileReader
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.event.EventListener
 import org.springframework.stereotype.Component
@@ -29,6 +30,7 @@ private val logger = KotlinLogging.logger {}
 class KepubConverter(
   private val settingsProvider: KomgaSettingsProvider,
   private val bookProjectionRepository: BookProjectionRepository,
+  private val bookFileReader: BookFileReader,
   @param:Value($$"${komga.kobo.kepubify-path:#{null}}") val kepubifyConfigurationPath: String?,
 ) {
   final var kepubifyPath: Path? = null
@@ -128,6 +130,12 @@ class KepubConverter(
     destinationDir: Path? = null,
   ): Path? {
     check(isAvailable) { "Kepub conversion is not available, kepubify path may not be set, or may be invalid" }
+
+    // kepubify can only read and write unencrypted files
+    if (bookFileReader.isEncrypted(book.path)) {
+      logger.info { "Book is encrypted, Kepub conversion is not supported: ${book.path}" }
+      return null
+    }
 
     if (destinationDir != null) require(destinationDir.isDirectory()) { "Destination directory does not exist: $destinationDir" }
 

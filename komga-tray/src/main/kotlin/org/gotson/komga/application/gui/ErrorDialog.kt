@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.Button
 import androidx.compose.material.Text
 import androidx.compose.material.TextButton
@@ -69,7 +70,7 @@ fun showErrorDialog(
           )
           Text(
             text,
-            modifier = Modifier.padding(start = 32.dp),
+            modifier = Modifier.padding(start = 32.dp).widthIn(max = 600.dp),
           )
         }
         if (stackTrace != null)

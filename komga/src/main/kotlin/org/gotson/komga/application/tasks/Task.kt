@@ -169,6 +169,16 @@ sealed class Task(
     override fun toString(): String = "ImportBook(sourceFile='$sourceFile', seriesId='$seriesId', copyMode=$copyMode, destinationName=$destinationName, upgradeBookId=$upgradeBookId, priority='$priority')"
   }
 
+  class AddUploadedBook(
+    val libraryId: String,
+    val path: String,
+    priority: Int = DEFAULT_PRIORITY,
+  ) : Task(priority, "UPLOAD_$libraryId") {
+    override val uniqueId: String = "ADD_UPLOADED_BOOK_$path"
+
+    override fun toString(): String = "AddUploadedBook(libraryId='$libraryId', path='$path', priority='$priority')"
+  }
+
   class ConvertBook(
     val bookId: String,
     priority: Int = DEFAULT_PRIORITY,
@@ -177,6 +187,62 @@ sealed class Task(
     override val uniqueId: String = "CONVERT_BOOK_$bookId"
 
     override fun toString(): String = "ConvertBook(bookId='$bookId', priority='$priority')"
+  }
+
+  class EncryptBook(
+    val bookId: String,
+    priority: Int = DEFAULT_PRIORITY,
+    groupId: String,
+  ) : Task(priority, groupId) {
+    override val uniqueId: String = "ENCRYPT_BOOK_$bookId"
+
+    override fun toString(): String = "EncryptBook(bookId='$bookId', priority='$priority')"
+  }
+
+  class FindBooksToEncrypt(
+    val libraryId: String,
+    priority: Int = DEFAULT_PRIORITY,
+  ) : Task(priority) {
+    override val uniqueId = "FIND_BOOKS_TO_ENCRYPT_$libraryId"
+
+    override fun toString(): String = "FindBooksToEncrypt(libraryId='$libraryId', priority='$priority')"
+  }
+
+  class DecryptBook(
+    val bookId: String,
+    priority: Int = DEFAULT_PRIORITY,
+    groupId: String,
+  ) : Task(priority, groupId) {
+    override val uniqueId: String = "DECRYPT_BOOK_$bookId"
+
+    override fun toString(): String = "DecryptBook(bookId='$bookId', priority='$priority')"
+  }
+
+  class FindBooksToDecrypt(
+    val libraryId: String,
+    priority: Int = DEFAULT_PRIORITY,
+  ) : Task(priority) {
+    override val uniqueId = "FIND_BOOKS_TO_DECRYPT_$libraryId"
+
+    override fun toString(): String = "FindBooksToDecrypt(libraryId='$libraryId', priority='$priority')"
+  }
+
+  class EncryptSidecars(
+    val libraryId: String,
+    priority: Int = DEFAULT_PRIORITY,
+  ) : Task(priority, "SIDECARS_$libraryId") {
+    override val uniqueId = "ENCRYPT_SIDECARS_$libraryId"
+
+    override fun toString(): String = "EncryptSidecars(libraryId='$libraryId', priority='$priority')"
+  }
+
+  class DecryptSidecars(
+    val libraryId: String,
+    priority: Int = DEFAULT_PRIORITY,
+  ) : Task(priority, "SIDECARS_$libraryId") {
+    override val uniqueId = "DECRYPT_SIDECARS_$libraryId"
+
+    override fun toString(): String = "DecryptSidecars(libraryId='$libraryId', priority='$priority')"
   }
 
   class RepairExtension(

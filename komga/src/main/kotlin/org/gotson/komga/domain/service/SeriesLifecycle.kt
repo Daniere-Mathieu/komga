@@ -28,11 +28,11 @@ import org.gotson.komga.domain.persistence.SeriesCollectionRepository
 import org.gotson.komga.domain.persistence.SeriesMetadataRepository
 import org.gotson.komga.domain.persistence.SeriesRepository
 import org.gotson.komga.domain.persistence.ThumbnailSeriesRepository
+import org.gotson.komga.infrastructure.mediacontainer.BookFileReader
 import org.gotson.komga.language.stripAccents
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
 import org.springframework.transaction.support.TransactionTemplate
-import java.io.File
 import java.time.LocalDateTime
 import kotlin.io.path.deleteIfExists
 import kotlin.io.path.exists
@@ -61,6 +61,7 @@ class SeriesLifecycle(
   private val eventPublisher: ApplicationEventPublisher,
   private val transactionTemplate: TransactionTemplate,
   private val historicalEventRepository: HistoricalEventRepository,
+  private val bookFileReader: BookFileReader,
 ) {
   private val whitespacePattern = """\s+""".toRegex()
 
@@ -250,7 +251,7 @@ class SeriesLifecycle(
   private fun getBytesFromThumbnailSeries(thumbnail: ThumbnailSeries): ByteArray? =
     when {
       thumbnail.thumbnail != null -> thumbnail.thumbnail
-      thumbnail.url != null -> File(thumbnail.url.toURI()).readBytes()
+      thumbnail.url != null -> bookFileReader.openStream(thumbnail.url.toURI().toPath()).use { it.readBytes() }
       else -> null
     }
 

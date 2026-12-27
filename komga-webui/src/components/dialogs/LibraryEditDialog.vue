@@ -281,6 +281,53 @@
                   <v-row>
                     <v-col>
                       <span class="text-subtitle-1 text--primary">{{
+                          $t('dialog.edit_library.label_encryption')
+                        }}</span>
+                      <v-checkbox
+                        v-model="form.encryptBooks"
+                        :label="$t('dialog.edit_library.field_encrypt_books')"
+                        hide-details
+                        class="mx-4"
+                      >
+                        <template v-slot:append>
+                          <v-tooltip bottom>
+                            <template v-slot:activator="{ on }">
+                              <v-icon v-on="on">mdi-information-outline</v-icon>
+                            </template>
+                            {{ $t('dialog.edit_library.tooltip_encrypt_books') }}
+                          </v-tooltip>
+                        </template>
+                      </v-checkbox>
+
+                      <v-alert
+                        v-if="form.encryptBooks && !wasEncrypted"
+                        type="warning"
+                        text
+                        dense
+                        class="mx-4 mt-4"
+                      >{{ $t('dialog.edit_library.warning_encrypt_books') }}
+                      </v-alert>
+
+                      <template v-if="!form.encryptBooks && wasEncrypted">
+                        <v-alert
+                          type="info"
+                          text
+                          dense
+                          class="mx-4 mt-4"
+                        >{{ $t('dialog.edit_library.notice_encrypted_books') }}
+                        </v-alert>
+                        <v-checkbox
+                          v-model="decryptBooks"
+                          :label="$t('dialog.edit_library.field_decrypt_books')"
+                          hide-details
+                          class="mx-4"
+                        />
+                      </template>
+                    </v-col>
+                  </v-row>
+                  <v-row>
+                    <v-col>
+                      <span class="text-subtitle-1 text--primary">{{
                           $t('dialog.edit_library.label_series_cover')
                         }}</span>
                       <v-select :items="seriesCover"
@@ -477,6 +524,7 @@ export default Vue.extend({
         scanDirectoryExclusions: [] as string[],
         repairExtensions: false,
         convertToCbz: false,
+        encryptBooks: false,
         emptyTrashAfterScan: false,
         seriesCover: SeriesCoverDto.FIRST as SeriesCoverDto,
         hashFiles: true,
@@ -485,6 +533,9 @@ export default Vue.extend({
         analyzeDimensions: true,
         oneshotsDirectory: '',
       },
+      // value when the dialog was opened
+      wasEncrypted: false,
+      decryptBooks: false,
       validationFieldNames: new Map([]),
     }
   },
@@ -637,6 +688,9 @@ export default Vue.extend({
       this.form.scanDirectoryExclusions = library ? library.scanDirectoryExclusions : ['#recycle', '@eaDir', '@Recycle']
       this.form.repairExtensions = library ? library.repairExtensions : false
       this.form.convertToCbz = library ? library.convertToCbz : false
+      this.form.encryptBooks = library ? library.encryptBooks : false
+      this.wasEncrypted = this.form.encryptBooks
+      this.decryptBooks = false
       this.form.emptyTrashAfterScan = library ? library.emptyTrashAfterScan : false
       this.form.seriesCover = library ? library.seriesCover : SeriesCoverDto.FIRST
       this.form.hashFiles = library ? library.hashFiles : true
@@ -672,6 +726,7 @@ export default Vue.extend({
           scanDirectoryExclusions: this.form.scanDirectoryExclusions,
           repairExtensions: this.form.repairExtensions,
           convertToCbz: this.form.convertToCbz,
+          encryptBooks: this.form.encryptBooks,
           emptyTrashAfterScan: this.form.emptyTrashAfterScan,
           seriesCover: this.form.seriesCover,
           hashFiles: this.form.hashFiles,
@@ -689,6 +744,8 @@ export default Vue.extend({
         try {
           if (this.library) {
             await this.$store.dispatch('updateLibrary', {libraryId: this.library.id, library: library})
+            // only possible once encryption is disabled
+            if (this.wasEncrypted && !library.encryptBooks && this.decryptBooks) await this.$komgaLibraries.decryptBooks(this.library.id)
           } else {
             await this.$store.dispatch('postLibrary', library)
           }

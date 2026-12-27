@@ -17,6 +17,9 @@ class SqliteUdfDataSource : SQLiteDataSource() {
     const val UDF_STRIP_ACCENTS = "UDF_STRIP_ACCENTS"
     const val COLLATION_UNICODE_1 = "COLLATION_UNICODE_1"
     const val COLLATION_UNICODE_3 = "COLLATION_UNICODE_3"
+
+    // the driver always uses SQLITE_UTF16, combining both results in SQLITE_ANY
+    private const val SQLITE_UTF8 = 1
   }
 
   override fun getConnection(): Connection = super.getConnection().also { addAllUdf(it as SQLiteConnection) }
@@ -46,6 +49,10 @@ class SqliteUdfDataSource : SQLiteDataSource() {
           result(if (regexp.containsMatchIn(text)) 1 else 0)
         }
       },
+      // SQLite prefers the function with the closest number of arguments and encoding,
+      // both need to match in order to replace the REGEXP function built in the SQLite library
+      2,
+      SQLITE_UTF8,
     )
   }
 

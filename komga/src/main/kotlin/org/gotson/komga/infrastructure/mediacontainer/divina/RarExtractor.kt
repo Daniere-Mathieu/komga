@@ -1,6 +1,5 @@
 package org.gotson.komga.infrastructure.mediacontainer.divina
 
-import com.github.junrar.Archive
 import com.github.junrar.exception.WrongPasswordException
 import io.github.oshai.kotlinlogging.KotlinLogging
 import net.greypanther.natsort.CaseInsensitiveSimpleNaturalComparator
@@ -8,6 +7,7 @@ import org.gotson.komga.domain.model.MediaContainerEntry
 import org.gotson.komga.domain.model.MediaType
 import org.gotson.komga.domain.model.MediaUnsupportedException
 import org.gotson.komga.infrastructure.image.ImageAnalyzer
+import org.gotson.komga.infrastructure.mediacontainer.BookFileReader
 import org.gotson.komga.infrastructure.mediacontainer.ContentDetector
 import org.springframework.stereotype.Service
 import java.nio.file.Path
@@ -18,6 +18,7 @@ private val logger = KotlinLogging.logger {}
 class RarExtractor(
   private val contentDetector: ContentDetector,
   private val imageAnalyzer: ImageAnalyzer,
+  private val bookFileReader: BookFileReader,
 ) : DivinaExtractor {
   private val natSortComparator: Comparator<String> = CaseInsensitiveSimpleNaturalComparator.getInstance()
 
@@ -28,7 +29,7 @@ class RarExtractor(
     analyzeDimensions: Boolean,
   ): List<MediaContainerEntry> =
     try {
-      Archive(path.toFile()).use { rar ->
+      bookFileReader.openRar(path).use { rar ->
         if (rar.isPasswordProtected) throw MediaUnsupportedException("Encrypted RAR archives are not supported", "ERR_1002")
         if (rar.mainHeader?.isMultiVolume == true) throw MediaUnsupportedException("Multi-Volume RAR archives are not supported", "ERR_1004")
         rar.fileHeaders
@@ -58,7 +59,7 @@ class RarExtractor(
     path: Path,
     entryName: String,
   ): ByteArray =
-    Archive(path.toFile()).use { rar ->
+    bookFileReader.openRar(path).use { rar ->
       val header = rar.fileHeaders.find { it.fileName == entryName }
       rar.getInputStream(header).use { it.readBytes() }
     }

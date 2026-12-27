@@ -19,6 +19,7 @@ import org.gotson.komga.domain.persistence.BookRepository
 import org.gotson.komga.domain.persistence.HistoricalEventRepository
 import org.gotson.komga.domain.persistence.LibraryRepository
 import org.gotson.komga.domain.persistence.MediaRepository
+import org.gotson.komga.infrastructure.mediacontainer.BookFileWriter
 import org.gotson.komga.language.notEquals
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
@@ -32,7 +33,6 @@ import kotlin.io.path.extension
 import kotlin.io.path.moveTo
 import kotlin.io.path.nameWithoutExtension
 import kotlin.io.path.notExists
-import kotlin.io.path.outputStream
 
 private val logger = KotlinLogging.logger {}
 
@@ -42,6 +42,8 @@ const val CBZ_EXTENSION = "cbz"
 class BookConverter(
   private val bookAnalyzer: BookAnalyzer,
   private val fileSystemScanner: FileSystemScanner,
+  private val bookFileWriter: BookFileWriter,
+  private val libraryEncryptionLifecycle: LibraryEncryptionLifecycle,
   private val bookRepository: BookRepository,
   private val mediaRepository: MediaRepository,
   private val libraryRepository: LibraryRepository,
@@ -70,7 +72,8 @@ class BookConverter(
 
   fun convertToCbz(book: Book) {
     // perform various checks
-    if (!libraryRepository.findById(book.libraryId).convertToCbz)
+    val library = libraryRepository.findById(book.libraryId)
+    if (!library.convertToCbz)
       return logger.info { "Book conversion is disabled for the library, it may have changed since the task was submitted, skipping" }
 
     if (failedConversions.contains(book.id))
@@ -95,8 +98,10 @@ class BookConverter(
     if (destinationPath.exists())
       throw FileAlreadyExistsException("Destination file already exists: $destinationPath")
 
+    val libraryKey = libraryEncryptionLifecycle.getKeyForWriting(library, book.path)
+
     logger.info { "Copying archive content to $destinationPath" }
-    ZipArchiveOutputStream(destinationPath.outputStream()).use { zipStream ->
+    ZipArchiveOutputStream(bookFileWriter.openStream(destinationPath, libraryKey)).use { zipStream ->
       zipStream.setMethod(ZipArchiveOutputStream.DEFLATED)
       zipStream.setLevel(Deflater.NO_COMPRESSION)
 
@@ -122,7 +127,7 @@ class BookConverter(
         )
         ?: throw IllegalStateException("Newly converted book could not be scanned: $destinationFilename")
 
-    val convertedMedia = bookAnalyzer.analyze(convertedBook, libraryRepository.findById(book.libraryId).analyzeDimensions)
+    val convertedMedia = bookAnalyzer.analyze(convertedBook, library.analyzeDimensions)
 
     try {
       when {

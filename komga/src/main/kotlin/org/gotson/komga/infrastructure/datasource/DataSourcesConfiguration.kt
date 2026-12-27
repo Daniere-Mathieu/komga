@@ -3,6 +3,7 @@ package org.gotson.komga.infrastructure.datasource
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import org.gotson.komga.infrastructure.configuration.KomgaProperties
+import org.gotson.komga.infrastructure.encryption.EncryptionKeys
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.boot.jdbc.DataSourceBuilder
 import org.springframework.context.annotation.Bean
@@ -12,10 +13,12 @@ import org.springframework.session.jdbc.config.annotation.SpringSessionDataSourc
 import org.sqlite.SQLiteConfig
 import org.sqlite.SQLiteDataSource
 import javax.sql.DataSource
+import kotlin.io.path.Path
 
 @Configuration
 class DataSourcesConfiguration(
   private val komgaProperties: KomgaProperties,
+  private val encryptionKeys: EncryptionKeys,
 ) {
   @Bean("sqliteDataSourceRW")
   @Primary
@@ -81,6 +84,12 @@ class DataSourcesConfiguration(
         .type(dataSourceClass)
         .build()
 
+    if (!databaseProps.isMemory()) {
+      SqliteEncryption.prepareDatabase(databaseProps.path(), encryptionKeys)
+      // must be done first, as it replaces the whole configuration of the datasource
+      encryptionKeys.current?.let { SqliteEncryption.configure(dataSource, it) }
+    }
+
     with(dataSource) {
       setEnforceForeignKeys(true)
       setGetGeneratedKeys(false)
@@ -108,6 +117,9 @@ class DataSourcesConfiguration(
   }
 
   fun KomgaProperties.Database.isMemory() = file.contains(":memory:") || file.contains("mode=memory")
+
+  // the file can also be an SQLite URI, like file:/path/to/file?param=value
+  private fun KomgaProperties.Database.path() = Path(file.removePrefix("file:").substringBefore("?"))
 
   fun KomgaProperties.Database.shouldSeparateReadFromWrites(): Boolean = !isMemory() && journalMode == SQLiteConfig.JournalMode.WAL
 }

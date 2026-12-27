@@ -6,6 +6,7 @@ import org.gotson.komga.domain.model.DirectoryNotFoundException
 import org.gotson.komga.domain.model.ScanResult
 import org.gotson.komga.domain.model.Series
 import org.gotson.komga.domain.model.Sidecar
+import org.gotson.komga.infrastructure.mediacontainer.BookFileReader
 import org.gotson.komga.infrastructure.sidecar.SidecarBookConsumer
 import org.gotson.komga.infrastructure.sidecar.SidecarSeriesConsumer
 import org.springframework.stereotype.Service
@@ -35,6 +36,7 @@ private val logger = KotlinLogging.logger {}
 class FileSystemScanner(
   private val sidecarBookConsumers: List<SidecarBookConsumer>,
   private val sidecarSeriesConsumers: List<SidecarSeriesConsumer>,
+  private val bookFileReader: BookFileReader,
 ) {
   private data class TempSidecar(
     val name: String,
@@ -45,6 +47,17 @@ class FileSystemScanner(
 
   private val sidecarBookPrefilter = sidecarBookConsumers.flatMap { it.getSidecarBookPrefilter() }
 
+  fun getBookExtensions(
+    scanCbx: Boolean,
+    scanPdf: Boolean,
+    scanEpub: Boolean,
+  ): List<String> =
+    buildList {
+      if (scanCbx) addAll(listOf("cbz", "zip", "cbr", "rar"))
+      if (scanPdf) add("pdf")
+      if (scanEpub) add("epub")
+    }
+
   fun scanRootFolder(
     root: Path,
     forceDirectoryModifiedTime: Boolean = false,
@@ -54,12 +67,7 @@ class FileSystemScanner(
     scanEpub: Boolean = true,
     directoryExclusions: Set<String> = emptySet(),
   ): ScanResult {
-    val scanForExtensions =
-      buildList {
-        if (scanCbx) addAll(listOf("cbz", "zip", "cbr", "rar"))
-        if (scanPdf) add("pdf")
-        if (scanEpub) add("epub")
-      }
+    val scanForExtensions = getBookExtensions(scanCbx, scanPdf, scanEpub)
     logger.info { "Scanning folder: $root" }
     logger.info { "Scan for extensions: $scanForExtensions" }
     logger.info { "Excluded directory patterns: $directoryExclusions" }
@@ -67,6 +75,9 @@ class FileSystemScanner(
 
     if (!(Files.isDirectory(root) && Files.isReadable(root)))
       throw DirectoryNotFoundException("Folder is not accessible: $root", "ERR_1016")
+
+    // avoid opening every file if not necessary
+    val checkEncryption = bookFileReader.mayContainEncryptedBooks(root)
 
     val scannedSeries = mutableMapOf<Series, List<Book>>()
     val scannedSidecars = mutableListOf<Sidecar>()
@@ -115,7 +126,7 @@ class FileSystemScanner(
               if (scanForExtensions.contains(file.extension.lowercase()) &&
                 !file.name.startsWith(".")
               ) {
-                val book = pathToBook(file, attrs)
+                val book = pathToBook(file, attrs, checkEncryption)
                 file.parent.let { key ->
                   pathToBooks.merge(key, mutableListOf(book)) { prev, one -> prev.union(one).toMutableList() }
                 }
@@ -212,7 +223,7 @@ class FileSystemScanner(
   fun scanFile(path: Path): Book? {
     if (!path.exists()) return null
 
-    return pathToBook(path, path.readAttributes())
+    return pathToBook(path, path.readAttributes(), bookFileReader.mayContainEncryptedBooks(path.parent))
   }
 
   fun scanBookSidecars(path: Path): List<Sidecar> {
@@ -231,13 +242,25 @@ class FileSystemScanner(
   private fun pathToBook(
     path: Path,
     attrs: BasicFileAttributes,
+    checkEncryption: Boolean,
   ): Book =
     Book(
       name = path.nameWithoutExtension,
       url = path.toUri().toURL(),
       fileLastModified = attrs.getUpdatedTime(),
-      fileSize = attrs.size(),
+      fileSize = if (checkEncryption) getOriginalSize(path, attrs) else attrs.size(),
     )
+
+  private fun getOriginalSize(
+    path: Path,
+    attrs: BasicFileAttributes,
+  ): Long =
+    try {
+      bookFileReader.getSize(path)
+    } catch (e: Exception) {
+      logger.warn(e) { "Could not get the original size of file: $path" }
+      attrs.size()
+    }
 }
 
 fun BasicFileAttributes.getUpdatedTime(): LocalDateTime = maxOf(creationTime(), lastModifiedTime()).toLocalDateTime()

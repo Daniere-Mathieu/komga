@@ -43,3 +43,9 @@
 | ERR_1037     | Error while getting EPUB page list                      |
 | ERR_1038     | Error while getting EPUB divina pages                   |
 | ERR_1039     | Error while getting EPUB positions                      |
+| ERR_1040     | Book is encrypted and cannot be decrypted               |
+| ERR_1041     | Book cannot be encrypted                                |
+| ERR_1042     | Cannot import encrypted book to an unencrypted library  |
+| ERR_1043     | File type not supported                                 |
+| ERR_1044     | Invalid file name, folder or series                     |
+| ERR_1045     | File could not be written in the library                |

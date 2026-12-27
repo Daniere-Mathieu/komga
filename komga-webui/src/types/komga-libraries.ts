@@ -23,6 +23,7 @@ export interface LibraryDto {
   scanDirectoryExclusions: string[],
   repairExtensions: boolean,
   convertToCbz: boolean,
+  encryptBooks: boolean,
   emptyTrashAfterScan: boolean,
   seriesCover: SeriesCoverDto,
   hashFiles: boolean,
@@ -59,6 +60,7 @@ export interface LibraryCreationDto {
   scanDirectoryExclusions: string[],
   repairExtensions: boolean,
   convertToCbz: boolean,
+  encryptBooks: boolean,
   emptyTrashAfterScan: boolean,
   seriesCover: SeriesCoverDto,
   hashFiles: boolean,
@@ -90,6 +92,7 @@ export interface LibraryUpdateDto {
   scanDirectoryExclusions: string[],
   repairExtensions: boolean,
   convertToCbz: boolean,
+  encryptBooks: boolean,
   emptyTrashAfterScan: boolean,
   seriesCover: SeriesCoverDto,
   hashFiles: boolean,
@@ -97,4 +100,10 @@ export interface LibraryUpdateDto {
   hashKoreader: boolean,
   analyzeDimensions: boolean,
   oneshotsDirectory: string,
+}
+
+export interface BookUploadDestination {
+  libraryId: string,
+  seriesId?: string,
+  folder?: string,
 }

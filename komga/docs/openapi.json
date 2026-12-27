@@ -4165,6 +4165,115 @@
         ]
       }
     },
+    "/api/v1/libraries/{libraryId}/books": {
+      "post": {
+        "description": "The body of the request is the content of the file. The book is added to an existing series using `seriesId`, or to a folder at the root of the library using `folder`, which is created if necessary.\n\nRequired role: **ADMIN**",
+        "operationId": "uploadBook",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "libraryId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Name of the file, with its extension",
+            "in": "query",
+            "name": "fileName",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "seriesId",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "folder",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Book uploaded, it will be added to the library in the background"
+          },
+          "400": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "409": {
+            "description": "A file with the same name already exists"
+          }
+        },
+        "summary": "Upload a book to a library",
+        "tags": [
+          "Libraries"
+        ]
+      }
+    },
+    "/api/v1/libraries/{libraryId}/decrypt-books": {
+      "post": {
+        "description": "Decrypt all the encrypted books of a library. Encryption must be disabled for the library.\n\nRequired role: **ADMIN**",
+        "operationId": "libraryDecryptBooks",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "libraryId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Accepted"
+          },
+          "400": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          }
+        },
+        "summary": "Decrypt books of a library",
+        "tags": [
+          "Libraries"
+        ]
+      }
+    },
     "/api/v1/libraries/{libraryId}/empty-trash": {
       "post": {
         "description": "Required role: **ADMIN**",
@@ -11034,6 +11143,9 @@
           "emptyTrashAfterScan": {
             "type": "boolean"
           },
+          "encryptBooks": {
+            "type": "boolean"
+          },
           "hashFiles": {
             "type": "boolean"
           },
@@ -11134,6 +11246,7 @@
           "analyzeDimensions",
           "convertToCbz",
           "emptyTrashAfterScan",
+          "encryptBooks",
           "hashFiles",
           "hashKoreader",
           "hashPages",
@@ -11170,6 +11283,9 @@
             "type": "boolean"
           },
           "emptyTrashAfterScan": {
+            "type": "boolean"
+          },
+          "encryptBooks": {
             "type": "boolean"
           },
           "hashFiles": {
@@ -11276,6 +11392,7 @@
           "analyzeDimensions",
           "convertToCbz",
           "emptyTrashAfterScan",
+          "encryptBooks",
           "hashFiles",
           "hashKoreader",
           "hashPages",
@@ -11315,6 +11432,9 @@
             "type": "boolean"
           },
           "emptyTrashAfterScan": {
+            "type": "boolean"
+          },
+          "encryptBooks": {
             "type": "boolean"
           },
           "hashFiles": {

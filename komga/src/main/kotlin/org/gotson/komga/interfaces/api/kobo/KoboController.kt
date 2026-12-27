@@ -36,6 +36,7 @@ import org.gotson.komga.infrastructure.kobo.KoboHeaders.X_KOBO_SYNCTOKEN
 import org.gotson.komga.infrastructure.kobo.KoboHeaders.X_KOBO_USERKEY
 import org.gotson.komga.infrastructure.kobo.KoboProxy
 import org.gotson.komga.infrastructure.kobo.KomgaSyncTokenGenerator
+import org.gotson.komga.infrastructure.mediacontainer.BookFileReader
 import org.gotson.komga.infrastructure.security.KomgaPrincipal
 import org.gotson.komga.infrastructure.web.getCurrentRequest
 import org.gotson.komga.infrastructure.web.getMediaTypeOrDefault
@@ -98,6 +99,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder
 import org.springframework.web.util.UriBuilder
 import org.springframework.web.util.UriComponentsBuilder
 import java.io.FileNotFoundException
+import java.io.IOException
 import java.io.OutputStream
 import java.nio.charset.StandardCharsets
 import java.nio.file.Path
@@ -177,6 +179,7 @@ class KoboController(
   private val mediaRepository: MediaRepository,
   private val contentRestrictionChecker: ContentRestrictionChecker,
   private val objectMapper: ObjectMapper,
+  private val bookFileReader: BookFileReader,
 ) {
   private val cachedKepub =
     Caffeine
@@ -763,6 +766,18 @@ class KoboController(
       .pathSegment("kobo", token, "v1", "books", "{bookId}", "file", "epub")
       .query("convert_kepub={convert}")
 
+  private fun isEncrypted(bookId: String): Boolean {
+    if (!bookFileReader.canDecrypt) return false
+    val book = bookRepository.findByIdOrNull(bookId) ?: return false
+    return try {
+      bookFileReader.isEncrypted(book.path)
+    } catch (e: IOException) {
+      // a single unreadable file should not prevent the sync
+      logger.warn(e) { "Could not check if book is encrypted: ${book.path}" }
+      false
+    }
+  }
+
   private fun KoboBookMetadataDto.withDownloadUrls(downloadUriBuilder: UriBuilder) =
     this.copy(
       downloadUrls =
@@ -773,7 +788,7 @@ class KoboController(
               // no conversion to Kepub is necessary, as there is already 1 chapter per page, which is sufficient for progress tracking
               isPrePaginated -> FormatDto.EPUB3FL to false
               // provide Kepub if available, or convert if possible
-              isKepub || kepubConverter.isAvailable -> FormatDto.KEPUB to !isKepub
+              isKepub || (kepubConverter.isAvailable && !isEncrypted(entitlementId)) -> FormatDto.KEPUB to !isKepub
               else -> FormatDto.EPUB3 to false
             }
           add(

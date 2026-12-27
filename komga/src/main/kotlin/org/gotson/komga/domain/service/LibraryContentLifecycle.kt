@@ -65,12 +65,14 @@ class LibraryContentLifecycle(
   private val thumbnailBookRepository: ThumbnailBookRepository,
   private val eventPublisher: ApplicationEventPublisher,
   private val thumbnailSeriesRepository: ThumbnailSeriesRepository,
+  private val libraryEncryptionLifecycle: LibraryEncryptionLifecycle,
 ) {
   fun scanRootFolder(
     library: Library,
     scanDeep: Boolean = false,
   ) {
     logger.info { "Scan root folder for library: $library" }
+    libraryEncryptionLifecycle.synchronizeKey(library)
     measureTime {
       val scanResult =
         try {

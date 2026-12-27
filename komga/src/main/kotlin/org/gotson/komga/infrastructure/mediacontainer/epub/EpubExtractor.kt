@@ -10,6 +10,7 @@ import org.gotson.komga.domain.model.R2Locator
 import org.gotson.komga.domain.model.TypedBytes
 import org.gotson.komga.infrastructure.image.ImageAnalyzer
 import org.gotson.komga.infrastructure.kobo.KepubConverter
+import org.gotson.komga.infrastructure.mediacontainer.BookFileReader
 import org.gotson.komga.infrastructure.mediacontainer.ContentDetector
 import org.gotson.komga.infrastructure.util.getEntryBytes
 import org.gotson.komga.infrastructure.util.getEntryInputStream
@@ -34,6 +35,7 @@ class EpubExtractor(
   private val contentDetector: ContentDetector,
   private val imageAnalyzer: ImageAnalyzer,
   private val kepubConverter: KepubConverter,
+  private val bookFileReader: BookFileReader,
   @param:Value("#{@komgaProperties.epubDivinaLetterCountThreshold}") private val letterCountThreshold: Int,
 ) {
   /**
@@ -42,7 +44,7 @@ class EpubExtractor(
   fun getEntryStream(
     path: Path,
     entryName: String,
-  ): ByteArray = getZipEntryBytes(path, entryName)
+  ): ByteArray = bookFileReader.getZipEntryBytes(path, entryName)
 
   fun isEpub(path: Path): Boolean =
     try {
@@ -55,7 +57,7 @@ class EpubExtractor(
    * Retrieves the book cover along with its mediaType from the epub 2/3 manifest
    */
   fun getCover(path: Path): TypedBytes? =
-    path.epub { (zip, opfDoc, opfDir, manifest) ->
+    bookFileReader.epub(path) { (zip, opfDoc, opfDir, manifest) ->
       val coverManifestItem =
         // EPUB 3 - try to get cover from manifest properties 'cover-image'
         manifest.values.firstOrNull { it.properties.contains("cover-image") }
@@ -250,7 +252,7 @@ class EpubExtractor(
       when {
         isFixedLayout -> emptyMap()
         isKepub -> computePositionsFromKoboSpan(readingOrder) { filename -> epub.zip.getEntryInputStream(filename).use { it?.readBytes()?.decodeToString() } }
-        kepubConverter.isAvailable -> {
+        kepubConverter.isAvailable && !bookFileReader.isEncrypted(book.path) -> {
           try {
             val kepub =
               kepubConverter
@@ -258,7 +260,7 @@ class EpubExtractor(
                 ?.also { it.toFile().deleteOnExit() }
                 // if the conversion failed, throw an exception that will be caught in the catch block
                 ?: throw IllegalStateException()
-            val positions = computePositionsFromKoboSpan(readingOrder) { filename -> getZipEntryBytes(kepub, filename).decodeToString() }
+            val positions = computePositionsFromKoboSpan(readingOrder) { filename -> bookFileReader.getZipEntryBytes(kepub, filename).decodeToString() }
             kepub.deleteIfExists()
             positions
           } catch (_: Exception) {

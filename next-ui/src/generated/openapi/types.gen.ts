@@ -310,6 +310,7 @@ export type LibraryCreationDto = {
     analyzeDimensions: boolean;
     convertToCbz: boolean;
     emptyTrashAfterScan: boolean;
+    encryptBooks: boolean;
     hashFiles: boolean;
     hashKoreader: boolean;
     hashPages: boolean;
@@ -341,6 +342,7 @@ export type LibraryDto = {
     analyzeDimensions: boolean;
     convertToCbz: boolean;
     emptyTrashAfterScan: boolean;
+    encryptBooks: boolean;
     hashFiles: boolean;
     hashKoreader: boolean;
     hashPages: boolean;
@@ -377,6 +379,7 @@ export type LibraryUpdateDto = {
     analyzeDimensions?: boolean;
     convertToCbz?: boolean;
     emptyTrashAfterScan?: boolean;
+    encryptBooks?: boolean;
     hashFiles?: boolean;
     hashKoreader?: boolean;
     hashPages?: boolean;
@@ -1840,10 +1843,6 @@ export type GetBookByIdErrors = {
      * Bad Request
      */
     400: ValidationErrorResponse;
-    /**
-     * Not Found
-     */
-    404: unknown;
 };
 
 export type GetBookByIdError = GetBookByIdErrors[keyof GetBookByIdErrors];
@@ -3532,6 +3531,67 @@ export type LibraryAnalyzeResponses = {
     202: unknown;
 };
 
+export type UploadBookData = {
+    body: Blob | File;
+    path: {
+        libraryId: string;
+    };
+    query: {
+        /**
+         * Name of the file, with its extension
+         */
+        fileName: string;
+        seriesId?: string;
+        folder?: string;
+    };
+    url: '/api/v1/libraries/{libraryId}/books';
+};
+
+export type UploadBookErrors = {
+    /**
+     * Bad Request
+     */
+    400: ValidationErrorResponse;
+    /**
+     * A file with the same name already exists
+     */
+    409: unknown;
+};
+
+export type UploadBookError = UploadBookErrors[keyof UploadBookErrors];
+
+export type UploadBookResponses = {
+    /**
+     * Book uploaded, it will be added to the library in the background
+     */
+    202: unknown;
+};
+
+export type LibraryDecryptBooksData = {
+    body?: never;
+    path: {
+        libraryId: string;
+    };
+    query?: never;
+    url: '/api/v1/libraries/{libraryId}/decrypt-books';
+};
+
+export type LibraryDecryptBooksErrors = {
+    /**
+     * Bad Request
+     */
+    400: ValidationErrorResponse;
+};
+
+export type LibraryDecryptBooksError = LibraryDecryptBooksErrors[keyof LibraryDecryptBooksErrors];
+
+export type LibraryDecryptBooksResponses = {
+    /**
+     * Accepted
+     */
+    202: unknown;
+};
+
 export type LibraryEmptyTrashData = {
     body?: never;
     path: {
@@ -4644,10 +4704,6 @@ export type GetSeriesByIdErrors = {
      * Bad Request
      */
     400: ValidationErrorResponse;
-    /**
-     * Not Found
-     */
-    404: unknown;
 };
 
 export type GetSeriesByIdError = GetSeriesByIdErrors[keyof GetSeriesByIdErrors];

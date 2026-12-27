@@ -11,6 +11,7 @@ import org.gotson.komga.domain.model.Series
 import org.gotson.komga.infrastructure.image.ImageAnalyzer
 import org.gotson.komga.infrastructure.mediacontainer.ContentDetector
 import org.gotson.komga.infrastructure.mediacontainer.TikaConfiguration
+import org.gotson.komga.infrastructure.mediacontainer.bookFileReader
 import org.junit.jupiter.api.Test
 import java.nio.file.Files
 import java.nio.file.Path
@@ -19,7 +20,7 @@ import kotlin.io.path.extension
 
 class LocalArtworkProviderTest {
   private val contentDetector =
-    spyk(ContentDetector(TikaConfiguration().tika())).also {
+    spyk(ContentDetector(TikaConfiguration().tika(), bookFileReader())).also {
       every { it.detectMediaType(any<Path>()) } answers {
         when (firstArg<Path>().extension.lowercase()) {
           "jpg", "jpeg", "tbn" -> "image/jpeg"
@@ -32,7 +33,7 @@ class LocalArtworkProviderTest {
       }
     }
 
-  private val localMediaAssetsProvider = LocalArtworkProvider(contentDetector, ImageAnalyzer())
+  private val localMediaAssetsProvider = LocalArtworkProvider(contentDetector, ImageAnalyzer(), bookFileReader())
 
   @Test
   fun `given book with sidecar files when getting thumbnails then return valid ones`() {

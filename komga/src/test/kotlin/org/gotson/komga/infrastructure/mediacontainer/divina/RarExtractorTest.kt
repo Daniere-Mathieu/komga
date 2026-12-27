@@ -5,13 +5,14 @@ import org.assertj.core.api.Assertions
 import org.gotson.komga.domain.model.Dimension
 import org.gotson.komga.infrastructure.image.ImageAnalyzer
 import org.gotson.komga.infrastructure.mediacontainer.ContentDetector
+import org.gotson.komga.infrastructure.mediacontainer.bookFileReader
 import org.junit.jupiter.api.Test
 import org.springframework.core.io.ClassPathResource
 
 class RarExtractorTest {
-  private val contentDetector = ContentDetector(TikaConfig())
+  private val contentDetector = ContentDetector(TikaConfig(), bookFileReader())
   private val imageAnalyzer = ImageAnalyzer()
-  private val rarExtractor = RarExtractor(contentDetector, imageAnalyzer)
+  private val rarExtractor = RarExtractor(contentDetector, imageAnalyzer, bookFileReader())
 
   @Test
   fun `given rar file when parsing for entries then returns all images`() {

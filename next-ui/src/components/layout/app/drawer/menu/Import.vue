@@ -26,6 +26,17 @@
     />
 
     <v-list-item
+      to="/import/upload"
+      :title="
+        $formatMessage({
+          description: 'Drawer menu for Import > Upload',
+          defaultMessage: 'Upload',
+          id: 'pUtkhZ',
+        })
+      "
+    />
+
+    <v-list-item
       to="/import/readlist"
       :title="
         $formatMessage({

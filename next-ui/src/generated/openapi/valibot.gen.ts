@@ -1248,6 +1248,7 @@ export const vLibraryCreationDto = v.object({
     analyzeDimensions: v.boolean(),
     convertToCbz: v.boolean(),
     emptyTrashAfterScan: v.boolean(),
+    encryptBooks: v.boolean(),
     hashFiles: v.boolean(),
     hashKoreader: v.boolean(),
     hashPages: v.boolean(),
@@ -1279,6 +1280,7 @@ export const vLibraryDto = v.object({
     analyzeDimensions: v.boolean(),
     convertToCbz: v.boolean(),
     emptyTrashAfterScan: v.boolean(),
+    encryptBooks: v.boolean(),
     hashFiles: v.boolean(),
     hashKoreader: v.boolean(),
     hashPages: v.boolean(),
@@ -1315,6 +1317,7 @@ export const vLibraryUpdateDto = v.object({
     analyzeDimensions: v.optional(v.boolean()),
     convertToCbz: v.optional(v.boolean()),
     emptyTrashAfterScan: v.optional(v.boolean()),
+    encryptBooks: v.optional(v.boolean()),
     hashFiles: v.optional(v.boolean()),
     hashKoreader: v.optional(v.boolean()),
     hashPages: v.optional(v.boolean()),
@@ -2101,6 +2104,22 @@ export const vUpdateLibraryByIdPath = v.object({
 export const vUpdateLibraryByIdResponse = v.void();
 
 export const vLibraryAnalyzePath = v.object({
+    libraryId: v.string()
+});
+
+export const vUploadBookBody = v.string();
+
+export const vUploadBookPath = v.object({
+    libraryId: v.string()
+});
+
+export const vUploadBookQuery = v.object({
+    fileName: v.string(),
+    seriesId: v.optional(v.string()),
+    folder: v.optional(v.string())
+});
+
+export const vLibraryDecryptBooksPath = v.object({
     libraryId: v.string()
 });
 
