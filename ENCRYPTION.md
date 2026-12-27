@@ -98,7 +98,13 @@ Existing books are encrypted one by one in the background, after other tasks. Bo
 - Other programs cannot open encrypted books. Books downloaded from Komga are not encrypted.
 - If another program writes a new artwork or `series.json`, it is encrypted after the next scan. Mylar cannot read an encrypted `series.json`.
 - Artwork that you upload in Komga is stored in the database, not in the library.
-- Books that you upload from the browser are encrypted while they are received, they are never written unencrypted on the server. Use HTTPS to also protect them on the network.
+- Books that you upload from the browser are encrypted while they are received, Komga never writes them unencrypted on the server. Use HTTPS to also protect them on the network.
+- A reverse proxy can write the books that pass through it on its own disk, unencrypted. nginx does it by default, for uploads and downloads. To prevent it, add this to the `location` of Komga:
+
+  ```nginx
+  proxy_request_buffering off;
+  proxy_max_temp_file_size 0;
+  ```
 - When importing with hardlinks, an encrypted copy is created instead. With hardlinks or copies, the original file is still there, and is not encrypted. With moves, the original is deleted once the encrypted book has been verified, but its content may still be recoverable from the disk.
 - Encrypted books cannot be converted to KEPUB for Kobo devices, they are sent as EPUB.
 - Books are decrypted in memory, the decrypted content is never written to disk by Komga.
