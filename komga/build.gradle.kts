@@ -95,6 +95,9 @@ dependencies {
   implementation("org.apache.lucene:lucene-queryparser:${libs.versions.lucene.get()}")
   implementation("org.apache.lucene:lucene-backward-codecs:${libs.versions.lucene.get()}")
 
+  // streaming encryption for the Lucene index
+  implementation("com.google.crypto.tink:tink:${libs.versions.tink.get()}")
+
   implementation("com.ibm.icu:icu4j:79.1")
 
   implementation("com.appmattus.crypto:cryptohash:1.0.2")
@@ -126,8 +129,9 @@ dependencies {
 
   implementation("com.github.ben-manes.caffeine:caffeine")
 
-  implementation("org.xerial:sqlite-jdbc:${libs.versions.sqliteJdbc.get()}")
-  jooqGenerator("org.xerial:sqlite-jdbc:${libs.versions.sqliteJdbc.get()}")
+  // drop-in replacement for org.xerial:sqlite-jdbc, which bundles SQLite3 Multiple Ciphers to support encrypted databases
+  implementation("io.github.willena:sqlite-jdbc:${libs.versions.sqliteJdbc.get()}")
+  jooqGenerator("io.github.willena:sqlite-jdbc:${libs.versions.sqliteJdbc.get()}")
 
   if (version.toString().endsWith(".0.0")) {
     ksp("com.github.gotson.bestbefore:bestbefore-processor-kotlin:0.2.0")

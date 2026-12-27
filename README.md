@@ -34,6 +34,8 @@ Komga is a media server for your comics, mangas, BDs, magazines and eBooks.
 
 Refer to the [website](https://komga.org/docs/category/installation) for instructions.
 
+To encrypt the data stored by Komga, see [Encryption at rest](./ENCRYPTION.md).
+
 ## Documentation
 
 Head over to our [website](https://komga.org) for more information.

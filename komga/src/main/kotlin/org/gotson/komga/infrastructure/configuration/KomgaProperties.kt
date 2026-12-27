@@ -54,6 +54,8 @@ class KomgaProperties {
 
   val fonts = Fonts()
 
+  var encryption = Encryption()
+
   class Cors {
     var allowedOrigins: List<String> = emptyList()
   }
@@ -79,6 +81,32 @@ class KomgaProperties {
     var pragmas: Map<String, String> = emptyMap()
 
     var checkLocalFilesystem: Boolean = true
+  }
+
+  /**
+   * Encryption at rest of the data managed by Komga: databases and search index.
+   * Encryption is enabled when either [key] or [keyFile] is set.
+   */
+  class Encryption {
+    /**
+     * Passphrase used to encrypt the data.
+     */
+    var key: String? = null
+
+    /**
+     * Path to a file containing the passphrase, as an alternative to [key].
+     */
+    var keyFile: String? = null
+
+    /**
+     * Passphrase the data is currently encrypted with, used to change the passphrase or to remove encryption.
+     */
+    var previousKey: String? = null
+
+    /**
+     * Path to a file containing the previous passphrase, as an alternative to [previousKey].
+     */
+    var previousKeyFile: String? = null
   }
 
   class Fonts {

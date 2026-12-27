@@ -7,27 +7,27 @@ CREATE TABLE USER_ROLE
 );
 
 insert into USER_ROLE
-select id, "ADMIN"
+select id, 'ADMIN'
 from user
 where ROLE_ADMIN = 1;
 
 insert into USER_ROLE
-select id, "KOREADER_SYNC"
+select id, 'KOREADER_SYNC'
 from user
 where ROLE_ADMIN = 1;
 
 insert into USER_ROLE
-select id, "FILE_DOWNLOAD"
+select id, 'FILE_DOWNLOAD'
 from user
 where ROLE_FILE_DOWNLOAD = 1;
 
 insert into USER_ROLE
-select id, "PAGE_STREAMING"
+select id, 'PAGE_STREAMING'
 from user
 where ROLE_PAGE_STREAMING = 1;
 
 insert into USER_ROLE
-select id, "KOBO_SYNC"
+select id, 'KOBO_SYNC'
 from user
 where ROLE_KOBO_SYNC = 1;
 
@@ -66,3 +66,7 @@ alter table USER_dg_tmp
     rename to USER;
 
 PRAGMA foreign_keys= ON;
+
+-- Double-quoted strings were replaced by single-quoted ones, as they are not supported by all SQLite builds.
+-- The suffix below keeps the Flyway checksum identical to the original version of this file: do not modify this file.
+-- DDBANONHHAA

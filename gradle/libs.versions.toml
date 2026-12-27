@@ -1,5 +1,6 @@
 [versions]
-sqliteJdbc = "3.54.1.0"
+sqliteJdbc = "3.53.4.0" # io.github.willena fork of org.xerial:sqlite-jdbc, with encryption support
+tink = "1.24.0"
 nightmonkeys = "1.1.0"
 twelvemonkeys = "3.15.3"
 springboot = "3.5.16"
