@@ -1,6 +1,7 @@
 package org.gotson.komga
 
 import org.gotson.komga.application.gui.showErrorDialog
+import org.gotson.komga.domain.model.ConfigurationException
 import org.gotson.komga.infrastructure.util.checkTempDirectory
 import org.springframework.boot.builder.SpringApplicationBuilder
 import org.springframework.boot.web.server.PortInUseException
@@ -22,9 +23,13 @@ fun main(args: Array<String>) {
       run(*args)
     }
   } catch (e: Exception) {
+    // Spring wraps the exceptions thrown when creating beans
+    val configurationError = generateSequence<Throwable>(e) { it.cause }.firstOrNull { it is ConfigurationException }
+
     val (message, stackTrace) =
-      when (e.cause) {
-        is PortInUseException -> RB.getString("error_message.port_in_use", (e.cause as PortInUseException).port) to null
+      when {
+        e.cause is PortInUseException -> RB.getString("error_message.port_in_use", (e.cause as PortInUseException).port) to null
+        configurationError?.message != null -> configurationError.message!! to null
         else -> RB.getString("error_message.unexpected") to e.stackTraceToString()
       }
 
